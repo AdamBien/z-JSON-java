@@ -26,7 +26,6 @@ import java.util.*;
 import java.util.concurrent.atomic.AtomicInteger;
 import java.util.regex.Pattern;
 
-import org.json.CDL;
 import org.json.JSONArray;
 import org.json.JSONException;
 import org.json.JSONObject;
@@ -35,7 +34,6 @@ import org.json.JSONParserConfiguration;
 import org.json.JSONString;
 import org.json.JSONTokener;
 import org.json.ParserConfiguration;
-import org.json.XML;
 import org.json.junit.data.BrokenToString;
 import org.json.junit.data.ExceptionalBean;
 import org.json.junit.data.Fraction;
@@ -587,7 +585,7 @@ public class JSONObjectTest {
     public void jsonObjectByMapWithUnsupportedValues() {
         Map<String, Object> jsonMap = new HashMap<String, Object>();
         // Just insert some random objects
-        jsonMap.put("key1", new CDL());
+        jsonMap.put("key1", new HashMap<String, Object>());
         jsonMap.put("key2", new Exception());
 
         JSONObject jsonObject = new JSONObject(jsonMap);
@@ -3340,19 +3338,6 @@ public class JSONObjectTest {
             fail("get() null should throw exception");
         } catch (Exception ignored) {}
 
-        /**
-         * XML.toString() then goes on to do something with the value
-         * if the key val is "content", then value.toString() will be 
-         * called. This will evaluate to "null" for JSONObject.NULL,
-         * and the empty string for null.
-         * But if the key is anything else, then JSONObject.NULL will be emitted
-         * as <key>null</key> and null will be emitted as ""
-         */
-        String sJONull = XML.toString(jsonObjectJONull);
-        assertTrue("JSONObject.NULL should emit a null value", 
-                "<key>null</key>".equals(sJONull));
-        String sNull = XML.toString(jsonObjectNull);
-        assertTrue("null should emit an empty string", "".equals(sNull));
         Util.checkJSONObjectsMaps(new ArrayList<JSONObject>(Arrays.asList(
                 jsonObjectJONull, jsonObjectNull
         )));

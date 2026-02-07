@@ -12,8 +12,8 @@
         See http://www.JSON.org/
 
         The files in this package implement JSON encoders/decoders in Java.
-        It also includes the capability to convert between JSON and XML, HTTP
-        headers, Cookies, and CDL.
+        It provides a comprehensive API for parsing, creating, manipulating,
+        and serializing JSON structures.
 
         This is a reference implementation. There are a large number of JSON packages
         in Java. Perhaps someday the Java community will standardize on one. Until
@@ -77,6 +77,18 @@
             <groupId>org.mockito</groupId>
             <artifactId>mockito-core</artifactId>
             <version>4.2.0</version>
+            <scope>test</scope>
+        </dependency>
+        <dependency>
+            <groupId>com.pholser</groupId>
+            <artifactId>junit-quickcheck-core</artifactId>
+            <version>1.0</version>
+            <scope>test</scope>
+        </dependency>
+        <dependency>
+            <groupId>com.pholser</groupId>
+            <artifactId>junit-quickcheck-generators</artifactId>
+            <version>1.0</version>
             <scope>test</scope>
         </dependency>
     </dependencies>
