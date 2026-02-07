@@ -40,8 +40,6 @@ import org.json.junit.data.Fraction;
 import org.json.junit.data.GenericBean;
 import org.json.junit.data.GenericBeanInt;
 import org.json.junit.data.MyBean;
-import org.json.junit.data.MyBeanCustomName;
-import org.json.junit.data.MyBeanCustomNameSubClass;
 import org.json.junit.data.MyBigNumberBean;
 import org.json.junit.data.MyEnum;
 import org.json.junit.data.MyEnumField;
@@ -707,92 +705,7 @@ public class JSONObjectTest {
         Util.checkJSONObjectMaps(jsonObject);
     }
 
-    /**
-     * JSONObject built from a bean that has custom field names.
-     */
-    @Test
-    public void jsonObjectByBean2() {
-        JSONObject jsonObject = new JSONObject(new MyBeanCustomName());
-        assertNotNull(jsonObject);
-        assertEquals("Wrong number of keys found:",
-                5,
-                jsonObject.keySet().size());
-        assertFalse("Normal field name (someString) processing did not work",
-                jsonObject.has("someString"));
-        assertFalse("Normal field name (myDouble) processing did not work",
-                jsonObject.has("myDouble"));
-        assertFalse("Normal field name (someFloat) processing did not work",
-                jsonObject.has("someFloat"));
-        assertFalse("Ignored field not found!",
-                jsonObject.has("ignoredInt"));
-        // getSomeInt() has no user-defined annotation
-        assertTrue("Normal field name (someInt) should have been found",
-                jsonObject.has("someInt"));
-        // the user-defined annotation does not replace any value, so someLong should be found
-        assertTrue("Normal field name (someLong) should have been found",
-                jsonObject.has("someLong"));
-        // myStringField replaces someString property name via user-defined annotation
-        assertTrue("Overridden String field name (myStringField) should have been found",
-                jsonObject.has("myStringField"));
-        // weird name replaces myDouble property name via user-defined annotation
-        assertTrue("Overridden String field name (Some Weird NAme that Normally Wouldn't be possible!) should have been found",
-                jsonObject.has("Some Weird NAme that Normally Wouldn't be possible!"));
-        // InterfaceField replaces someFloat property name via user-defined annotation
-        assertTrue("Overridden String field name (InterfaceField) should have been found",
-                jsonObject.has("InterfaceField"));
-        Util.checkJSONObjectMaps(jsonObject);
-    }
-    
-    /**
-     * JSONObject built from a bean that has custom field names inherited from a parent class.
-     */
-    @Test
-    public void jsonObjectByBean3() {
-        JSONObject jsonObject = new JSONObject(new MyBeanCustomNameSubClass());
-        assertNotNull(jsonObject);
-        assertEquals("Wrong number of keys found:",
-                7,
-                jsonObject.keySet().size());
-        assertFalse("Normal int field name (someInt) found, but was overridden",
-                jsonObject.has("someInt"));
-        assertFalse("Normal field name (myDouble) processing did not work",
-                jsonObject.has("myDouble"));
-        // myDouble was replaced by weird name, and then replaced again by AMoreNormalName via user-defined annotation
-        assertFalse("Overridden String field name (Some Weird NAme that Normally Wouldn't be possible!) should not be FOUND!",
-                jsonObject.has("Some Weird NAme that Normally Wouldn't be possible!"));
-        assertFalse("Normal field name (someFloat) found, but was overridden",
-                jsonObject.has("someFloat"));
-        assertFalse("Ignored field found! but was overridden",
-                jsonObject.has("ignoredInt"));
-        // shouldNotBeJSON property name was first ignored, then replaced by ShouldBeIgnored via user-defined annotations
-        assertFalse("Ignored field at the same level as forced name should not have been found",
-                jsonObject.has("ShouldBeIgnored"));
-        // able property name was replaced by Getable via user-defined annotation
-        assertFalse("Normally ignored field (able) with explicit property name should not have been found",
-                jsonObject.has("able"));
-        // property name someInt was replaced by newIntFieldName via user-defined annotation
-        assertTrue("Overridden int field name (newIntFieldName) should have been found",
-                jsonObject.has("newIntFieldName"));
-        // property name someLong was not replaced via user-defined annotation
-        assertTrue("Normal field name (someLong) should have been found",
-                jsonObject.has("someLong"));
-        // property name someString was replaced by myStringField via user-defined annotation
-        assertTrue("Overridden String field name (myStringField) should have been found",
-                jsonObject.has("myStringField"));
-        // property name myDouble was replaced by a weird name, followed by AMoreNormalName via user-defined annotations
-        assertTrue("Overridden double field name (AMoreNormalName) should have been found",
-                jsonObject.has("AMoreNormalName"));
-        // property name someFloat was replaced by InterfaceField via user-defined annotation
-        assertTrue("Overridden String field name (InterfaceField) should have been found",
-                jsonObject.has("InterfaceField"));
-        // property name ignoredInt was replaced by none, followed by forcedInt via user-defined annotations
-        assertTrue("Forced field should have been found!",
-                jsonObject.has("forcedInt"));
-        // property name able was replaced by Getable via user-defined annotation
-        assertTrue("Overridden boolean field name (Getable) should have been found",
-                jsonObject.has("Getable"));
-        Util.checkJSONObjectMaps(jsonObject);
-    }
+
 
     /**
      * A bean is also an object. But in order to test the JSONObject
