@@ -59,7 +59,7 @@ public class JSONWriter {
     /**
      * The object/array stack.
      */
-    private final JSONObject stack[];
+    private final JSONObject[] stack;
 
     /**
      * The stack top index. A value of 0 indicates that the stack is empty.
@@ -193,7 +193,7 @@ public class JSONWriter {
         }
         if (this.mode == 'k') {
             try {
-                JSONObject topObject = this.stack[this.top - 1];
+                var topObject = this.stack[this.top - 1];
                 // don't use the built in putOnce method to maintain Android support
 				if(topObject.has(string)) {
 					throw new JSONException("Duplicate key \"" + string + "\"");
@@ -305,10 +305,10 @@ public class JSONWriter {
         if (value == null || value.equals(null)) {
             return "null";
         }
-        if (value instanceof JSONString) {
+        if (value instanceof JSONString js) {
             String object;
             try {
-                object = ((JSONString) value).toJSONString();
+                object = js.toJSONString();
             } catch (Exception e) {
                 throw new JSONException(e);
             }
@@ -317,9 +317,9 @@ public class JSONWriter {
             }
             throw new JSONException("Bad value from toJSONString: " + object);
         }
-        if (value instanceof Number) {
+        if (value instanceof Number number) {
             // not all Numbers may match actual JSON Numbers. i.e. Fractions or Complex
-            final String numberAsString = JSONObject.numberToString((Number) value);
+            var numberAsString = JSONObject.numberToString(number);
             if(JSONObject.NUMBER_PATTERN.matcher(numberAsString).matches()) {
                 // Close enough to a JSON number that we will return it unquoted
                 return numberAsString;
@@ -332,19 +332,17 @@ public class JSONWriter {
                 || value instanceof JSONArray) {
             return value.toString();
         }
-        if (value instanceof Map) {
-            Map<?, ?> map = (Map<?, ?>) value;
+        if (value instanceof Map<?, ?> map) {
             return new JSONObject(map).toString();
         }
-        if (value instanceof Collection) {
-            Collection<?> coll = (Collection<?>) value;
+        if (value instanceof Collection<?> coll) {
             return new JSONArray(coll).toString();
         }
         if (value.getClass().isArray()) {
             return new JSONArray(value).toString();
         }
-        if(value instanceof Enum<?>){
-            return JSONObject.quote(((Enum<?>)value).name());
+        if(value instanceof Enum<?> e){
+            return JSONObject.quote(e.name());
         }
         return JSONObject.quote(value.toString());
     }

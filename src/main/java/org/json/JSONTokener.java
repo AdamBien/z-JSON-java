@@ -1,7 +1,7 @@
 package org.json;
 
 import java.io.*;
-import java.nio.charset.Charset;
+import java.nio.charset.StandardCharsets;
 
 /*
 Public Domain.
@@ -79,7 +79,7 @@ public class JSONTokener {
      * @param jsonParserConfiguration A JSONParserConfiguration instance that controls the behavior of the parser.
      */
     public JSONTokener(InputStream inputStream, JSONParserConfiguration jsonParserConfiguration) {
-        this(new InputStreamReader(inputStream, Charset.forName("UTF-8")), jsonParserConfiguration);
+        this(new InputStreamReader(inputStream, StandardCharsets.UTF_8), jsonParserConfiguration);
     }
 
 
@@ -341,57 +341,39 @@ public class JSONTokener {
      */
     public String nextString(char quote) throws JSONException {
         char c;
-        StringBuilder sb = new StringBuilder();
+        var sb = new StringBuilder();
         for (;;) {
             c = this.next();
             switch (c) {
-            case 0:
-            case '\n':
-            case '\r':
-                throw this.syntaxError("Unterminated string. " +
+                case 0, '\n', '\r' -> throw this.syntaxError("Unterminated string. " +
                         "Character with int code " + (int) c + " is not allowed within a quoted string.");
-            case '\\':
-                c = this.next();
-                switch (c) {
-                case 'b':
-                    sb.append('\b');
-                    break;
-                case 't':
-                    sb.append('\t');
-                    break;
-                case 'n':
-                    sb.append('\n');
-                    break;
-                case 'f':
-                    sb.append('\f');
-                    break;
-                case 'r':
-                    sb.append('\r');
-                    break;
-                case 'u':
-                    String next = this.next(4);
-                    try {
-                        sb.append((char)Integer.parseInt(next, 16));
-                    } catch (NumberFormatException e) {
-                        throw this.syntaxError("Illegal escape. " +
-                                "\\u must be followed by a 4 digit hexadecimal number. \\" + next + " is not valid.", e);
+                case '\\' -> {
+                    c = this.next();
+                    switch (c) {
+                        case 'b' -> sb.append('\b');
+                        case 't' -> sb.append('\t');
+                        case 'n' -> sb.append('\n');
+                        case 'f' -> sb.append('\f');
+                        case 'r' -> sb.append('\r');
+                        case 'u' -> {
+                            String next = this.next(4);
+                            try {
+                                sb.append((char) Integer.parseInt(next, 16));
+                            } catch (NumberFormatException e) {
+                                throw this.syntaxError("Illegal escape. " +
+                                        "\\u must be followed by a 4 digit hexadecimal number. \\" + next + " is not valid.", e);
+                            }
+                        }
+                        case '"', '\'', '\\', '/' -> sb.append(c);
+                        default -> throw this.syntaxError("Illegal escape. Escape sequence  \\" + c + " is not valid.");
                     }
-                    break;
-                case '"':
-                case '\'':
-                case '\\':
-                case '/':
+                }
+                default -> {
+                    if (c == quote) {
+                        return sb.toString();
+                    }
                     sb.append(c);
-                    break;
-                default:
-                    throw this.syntaxError("Illegal escape. Escape sequence  \\" + c + " is not valid.");
                 }
-                break;
-            default:
-                if (c == quote) {
-                    return sb.toString();
-                }
-                sb.append(c);
             }
         }
     }
@@ -406,7 +388,7 @@ public class JSONTokener {
      *  for the delimiter
      */
     public String nextTo(char delimiter) throws JSONException {
-        StringBuilder sb = new StringBuilder();
+        var sb = new StringBuilder();
         for (;;) {
             char c = this.next();
             if (c == delimiter || c == 0 || c == '\n' || c == '\r') {
@@ -430,7 +412,7 @@ public class JSONTokener {
      */
     public String nextTo(String delimiters) throws JSONException {
         char c;
-        StringBuilder sb = new StringBuilder();
+        var sb = new StringBuilder();
         for (;;) {
             c = this.next();
             if (delimiters.indexOf(c) >= 0 || c == 0 ||
@@ -455,19 +437,24 @@ public class JSONTokener {
     public Object nextValue() throws JSONException {
         char c = this.nextClean();
         switch (c) {
-        case '{':
-            this.back();
-            try {
-                return new JSONObject(this, jsonParserConfiguration);
-            } catch (StackOverflowError e) {
-                throw new JSONException("JSON Array or Object depth too large to process.", e);
+            case '{' -> {
+                this.back();
+                try {
+                    return new JSONObject(this, jsonParserConfiguration);
+                } catch (StackOverflowError e) {
+                    throw new JSONException("JSON Array or Object depth too large to process.", e);
+                }
             }
-        case '[':
-            this.back();
-            try {
-                return new JSONArray(this, jsonParserConfiguration);
-            } catch (StackOverflowError e) {
-                throw new JSONException("JSON Array or Object depth too large to process.", e);
+            case '[' -> {
+                this.back();
+                try {
+                    return new JSONArray(this, jsonParserConfiguration);
+                } catch (StackOverflowError e) {
+                    throw new JSONException("JSON Array or Object depth too large to process.", e);
+                }
+            }
+            default -> {
+                // fall through to nextSimpleValue
             }
         }
         return nextSimpleValue(c);
@@ -483,9 +470,12 @@ public class JSONTokener {
             throw this.syntaxError("Strict mode error: Single quoted strings are not allowed");
         }
         switch (c) {
-        case '"':
-        case '\'':
-            return this.nextString(c);
+            case '"', '\'' -> {
+                return this.nextString(c);
+            }
+            default -> {
+                // fall through to unquoted text handling
+            }
         }
 
         /*
@@ -497,7 +487,7 @@ public class JSONTokener {
          * formatting character.
          */
 
-        StringBuilder sb = new StringBuilder();
+        var sb = new StringBuilder();
         while (c >= ' ' && ",:]}/\\\"[{;=#".indexOf(c) < 0) {
             sb.append(c);
             c = this.next();
@@ -517,17 +507,17 @@ public class JSONTokener {
         // if obj is a boolean, look at string
         if (jsonParserConfiguration != null &&
                 jsonParserConfiguration.isStrictMode()) {
-            if (obj instanceof Boolean && !"true".equals(string) && !"false".equals(string)) {
+            if (obj instanceof Boolean b && !"true".equals(string) && !"false".equals(string)) {
                 // Strict mode only allows lowercase true or false
-                throw this.syntaxError(String.format("Strict mode error: Value '%s' is not lowercase boolean", obj));
+                throw this.syntaxError(String.format("Strict mode error: Value '%s' is not lowercase boolean", b));
             }
             else if (obj == JSONObject.NULL && !"null".equals(string)) {
                 // Strint mode only allows lowercase null
                 throw this.syntaxError(String.format("Strict mode error: Value '%s' is not lowercase null", obj));
             }
-            else if (obj instanceof String) {
+            else if (obj instanceof String s) {
                 // Strict mode only allows strings with explicit double quotes
-                throw this.syntaxError(String.format("Strict mode error: Value '%s' is not surrounded by quotes", obj));
+                throw this.syntaxError(String.format("Strict mode error: Value '%s' is not surrounded by quotes", s));
             }
         }
         return obj;

@@ -71,7 +71,7 @@ public class JSONArray implements Iterable<Object> {
      * Construct an empty JSONArray.
      */
     public JSONArray() {
-        this.myArrayList = new ArrayList<Object>();
+        this.myArrayList = new ArrayList<>();
     }
 
     /**
@@ -134,43 +134,43 @@ public class JSONArray implements Iterable<Object> {
      * @return
      */
     private static boolean checkForSyntaxError(JSONTokener x, JSONParserConfiguration jsonParserConfiguration, boolean isInitial) {
-        char nextChar;
-        switch (x.nextClean()) {
-        case 0:
-            // array is unclosed. No ']' found, instead EOF
-            throw x.syntaxError("Expected a ',' or ']'");
-        case ',':
-            nextChar = x.nextClean();
-            if (nextChar == 0) {
+        return switch (x.nextClean()) {
+            case 0 ->
                 // array is unclosed. No ']' found, instead EOF
                 throw x.syntaxError("Expected a ',' or ']'");
-            }
-            if (nextChar == ']') {
-                // trailing commas are not allowed in strict mode
-                if (jsonParserConfiguration.isStrictMode()) {
-                    throw x.syntaxError("Strict mode error: Expected another array element");
+            case ',' -> {
+                char nextChar = x.nextClean();
+                if (nextChar == 0) {
+                    // array is unclosed. No ']' found, instead EOF
+                    throw x.syntaxError("Expected a ',' or ']'");
                 }
-                return true;
-            }
-            if (nextChar == ',') {
-                // consecutive commas are not allowed in strict mode
-                if (jsonParserConfiguration.isStrictMode()) {
-                    throw x.syntaxError("Strict mode error: Expected a valid array element");
+                if (nextChar == ']') {
+                    // trailing commas are not allowed in strict mode
+                    if (jsonParserConfiguration.isStrictMode()) {
+                        throw x.syntaxError("Strict mode error: Expected another array element");
+                    }
+                    yield true;
                 }
-                return true;
+                if (nextChar == ',') {
+                    // consecutive commas are not allowed in strict mode
+                    if (jsonParserConfiguration.isStrictMode()) {
+                        throw x.syntaxError("Strict mode error: Expected a valid array element");
+                    }
+                    yield true;
+                }
+                x.back();
+                yield false;
             }
-            x.back();
-            break;
-        case ']':
-            if (isInitial && jsonParserConfiguration.isStrictMode() &&
-                    x.nextClean() != 0) {
-                throw x.syntaxError("Strict mode error: Unparsed characters found at end of input text");
+            case ']' -> {
+                if (isInitial && jsonParserConfiguration.isStrictMode() &&
+                        x.nextClean() != 0) {
+                    throw x.syntaxError("Strict mode error: Unparsed characters found at end of input text");
+                }
+                yield true;
             }
-            return true;
-        default:
-            throw x.syntaxError("Expected a ',' or ']'");
-        }
-        return false;
+            default ->
+                throw x.syntaxError("Expected a ',' or ']'");
+        };
     }
 
     /**
@@ -239,9 +239,9 @@ public class JSONArray implements Iterable<Object> {
           throw new JSONException("JSONArray has reached recursion depth limit of " + jsonParserConfiguration.getMaxNestingDepth());
         }
         if (collection == null) {
-            this.myArrayList = new ArrayList<Object>();
+            this.myArrayList = new ArrayList<>();
         } else {
-            this.myArrayList = new ArrayList<Object>(collection.size());
+            this.myArrayList = new ArrayList<>(collection.size());
             this.addAll(collection, true, recursionDepth, jsonParserConfiguration);
         }
     }
@@ -268,11 +268,11 @@ public class JSONArray implements Iterable<Object> {
      */
     public JSONArray(JSONArray array) {
         if (array == null) {
-            this.myArrayList = new ArrayList<Object>();
+            this.myArrayList = new ArrayList<>();
         } else {
             // shallow copy directly the internal array lists as any wrapping
             // should have been done already in the original JSONArray
-            this.myArrayList = new ArrayList<Object>(array.myArrayList);
+            this.myArrayList = new ArrayList<>(array.myArrayList);
         }
     }
 
@@ -310,7 +310,7 @@ public class JSONArray implements Iterable<Object> {
             throw new JSONException(
                     "JSONArray initial capacity cannot be negative.");
     	}
-    	this.myArrayList = new ArrayList<Object>(initialCapacity);
+    	this.myArrayList = new ArrayList<>(initialCapacity);
     }
 
     @Override
@@ -349,10 +349,10 @@ public class JSONArray implements Iterable<Object> {
     public boolean getBoolean(int index) throws JSONException {
         Object object = this.get(index);
         if (Boolean.FALSE.equals(object)
-                || (object instanceof String && "false".equalsIgnoreCase((String) object))) {
+                || (object instanceof String s && "false".equalsIgnoreCase(s))) {
             return false;
         } else if (Boolean.TRUE.equals(object)
-                || (object instanceof String && "true".equalsIgnoreCase((String) object))) {
+                || (object instanceof String s && "true".equalsIgnoreCase(s))) {
             return true;
         }
         throw wrongValueFormatException(index, "boolean", object, null);
@@ -370,8 +370,8 @@ public class JSONArray implements Iterable<Object> {
      */
     public double getDouble(int index) throws JSONException {
         final Object object = this.get(index);
-        if(object instanceof Number) {
-            return ((Number)object).doubleValue();
+        if(object instanceof Number n) {
+            return n.doubleValue();
         }
         try {
             return Double.parseDouble(object.toString());
@@ -392,8 +392,8 @@ public class JSONArray implements Iterable<Object> {
      */
     public float getFloat(int index) throws JSONException {
         final Object object = this.get(index);
-        if(object instanceof Number) {
-            return ((Number)object).floatValue();
+        if(object instanceof Number n) {
+            return n.floatValue();
         }
         try {
             return Float.parseFloat(object.toString());
@@ -415,8 +415,8 @@ public class JSONArray implements Iterable<Object> {
     public Number getNumber(int index) throws JSONException {
         Object object = this.get(index);
         try {
-            if (object instanceof Number) {
-                return (Number)object;
+            if (object instanceof Number n) {
+                return n;
             }
             return JSONObject.stringToNumber(object.toString());
         } catch (Exception e) {
@@ -502,8 +502,8 @@ public class JSONArray implements Iterable<Object> {
      */
     public int getInt(int index) throws JSONException {
         final Object object = this.get(index);
-        if(object instanceof Number) {
-            return ((Number)object).intValue();
+        if(object instanceof Number n) {
+            return n.intValue();
         }
         try {
             return Integer.parseInt(object.toString());
@@ -524,8 +524,8 @@ public class JSONArray implements Iterable<Object> {
      */
     public JSONArray getJSONArray(int index) throws JSONException {
         Object object = this.get(index);
-        if (object instanceof JSONArray) {
-            return (JSONArray) object;
+        if (object instanceof JSONArray ja) {
+            return ja;
         }
         throw wrongValueFormatException(index, "JSONArray", object, null);
     }
@@ -542,8 +542,8 @@ public class JSONArray implements Iterable<Object> {
      */
     public JSONObject getJSONObject(int index) throws JSONException {
         Object object = this.get(index);
-        if (object instanceof JSONObject) {
-            return (JSONObject) object;
+        if (object instanceof JSONObject jo) {
+            return jo;
         }
         throw wrongValueFormatException(index, "JSONObject", object, null);
     }
@@ -560,8 +560,8 @@ public class JSONArray implements Iterable<Object> {
      */
     public long getLong(int index) throws JSONException {
         final Object object = this.get(index);
-        if(object instanceof Number) {
-            return ((Number)object).longValue();
+        if(object instanceof Number n) {
+            return n.longValue();
         }
         try {
             return Long.parseLong(object.toString());
@@ -581,8 +581,8 @@ public class JSONArray implements Iterable<Object> {
      */
     public String getString(int index) throws JSONException {
         Object object = this.get(index);
-        if (object instanceof String) {
-            return (String) object;
+        if (object instanceof String s) {
+            return s;
         }
         throw wrongValueFormatException(index, "String", object, null);
     }
@@ -615,7 +615,7 @@ public class JSONArray implements Iterable<Object> {
             return "";
         }
         
-        StringBuilder sb = new StringBuilder(
+        var sb = new StringBuilder(
                    JSONObject.valueToString(this.myArrayList.get(0)));
 
         for (int i = 1; i < len; i++) {
@@ -1018,7 +1018,7 @@ public class JSONArray implements Iterable<Object> {
      */
     public JSONArray optJSONArray(int index, JSONArray defaultValue) {
         Object object = this.opt(index);
-        return object instanceof JSONArray ? (JSONArray) object : defaultValue;
+        return object instanceof JSONArray ja ? ja : defaultValue;
     }
 
     /**
@@ -1045,7 +1045,7 @@ public class JSONArray implements Iterable<Object> {
      */
     public JSONObject optJSONObject(int index, JSONObject defaultValue) {
         Object object = this.opt(index);
-        return object instanceof JSONObject ? (JSONObject) object : defaultValue;
+        return object instanceof JSONObject jo ? jo : defaultValue;
     }
 
     /**
@@ -1143,13 +1143,13 @@ public class JSONArray implements Iterable<Object> {
         if (JSONObject.NULL.equals(val)) {
             return defaultValue;
         }
-        if (val instanceof Number){
-            return (Number) val;
+        if (val instanceof Number n){
+            return n;
         }
         
-        if (val instanceof String) {
+        if (val instanceof String s) {
             try {
-                return JSONObject.stringToNumber((String) val);
+                return JSONObject.stringToNumber(s);
             } catch (Exception e) {
                 return defaultValue;
             }
@@ -1625,16 +1625,16 @@ public class JSONArray implements Iterable<Object> {
      * @return true if they are equal
      */
     public boolean similar(Object other) {
-        if (!(other instanceof JSONArray)) {
+        if (!(other instanceof JSONArray ja)) {
             return false;
         }
         int len = this.length();
-        if (len != ((JSONArray)other).length()) {
+        if (len != ja.length()) {
             return false;
         }
         for (int i = 0; i < len; i += 1) {
             Object valueThis = this.myArrayList.get(i);
-            Object valueOther = ((JSONArray)other).myArrayList.get(i);
+            Object valueOther = ja.myArrayList.get(i);
             if(valueThis == valueOther) {
             	continue;
             }
@@ -1657,20 +1657,20 @@ public class JSONArray implements Iterable<Object> {
      * @return  boolean
      */
     private boolean isSimilar(Object valueThis, Object valueOther) {
-        if (valueThis instanceof JSONObject) {
-            if (!((JSONObject)valueThis).similar(valueOther)) {
+        if (valueThis instanceof JSONObject jo) {
+            if (!jo.similar(valueOther)) {
                 return false;
             }
-        } else if (valueThis instanceof JSONArray) {
-            if (!((JSONArray)valueThis).similar(valueOther)) {
+        } else if (valueThis instanceof JSONArray ja) {
+            if (!ja.similar(valueOther)) {
                 return false;
             }
-        } else if (valueThis instanceof Number && valueOther instanceof Number) {
-            if (!JSONObject.isNumberSimilar((Number)valueThis, (Number)valueOther)) {
+        } else if (valueThis instanceof Number nThis && valueOther instanceof Number nOther) {
+            if (!JSONObject.isNumberSimilar(nThis, nOther)) {
                 return false;
             }
-        } else if (valueThis instanceof JSONString && valueOther instanceof JSONString) {
-            if (!((JSONString) valueThis).toJSONString().equals(((JSONString) valueOther).toJSONString())) {
+        } else if (valueThis instanceof JSONString jsThis && valueOther instanceof JSONString jsOther) {
+            if (!jsThis.toJSONString().equals(jsOther.toJSONString())) {
                 return false;
             }
         } else if (!valueThis.equals(valueOther)) {
@@ -1695,7 +1695,7 @@ public class JSONArray implements Iterable<Object> {
         if (names == null || names.isEmpty() || this.isEmpty()) {
             return null;
         }
-        JSONObject jo = new JSONObject(names.length());
+        var jo = new JSONObject(names.length());
         for (int i = 0; i < names.length(); i += 1) {
             jo.put(names.getString(i), this.opt(i));
         }
@@ -1867,14 +1867,14 @@ public class JSONArray implements Iterable<Object> {
      * @return a java.util.List containing the elements of this array
      */
     public List<Object> toList() {
-        List<Object> results = new ArrayList<Object>(this.myArrayList.size());
+        List<Object> results = new ArrayList<>(this.myArrayList.size());
         for (Object element : this.myArrayList) {
             if (element == null || JSONObject.NULL.equals(element)) {
                 results.add(null);
-            } else if (element instanceof JSONArray) {
-                results.add(((JSONArray) element).toList());
-            } else if (element instanceof JSONObject) {
-                results.add(((JSONObject) element).toMap());
+            } else if (element instanceof JSONArray ja) {
+                results.add(ja.toList());
+            } else if (element instanceof JSONObject jo) {
+                results.add(jo.toMap());
             } else {
                 results.add(element);
             }
@@ -2001,15 +2001,15 @@ public class JSONArray implements Iterable<Object> {
                     this.put(Array.get(array, i));
                 }
             }
-        } else if (array instanceof JSONArray) {
+        } else if (array instanceof JSONArray ja) {
             // use the built in array list `addAll` as all object
             // wrapping should have been completed in the original
             // JSONArray
-            this.myArrayList.addAll(((JSONArray)array).myArrayList);
-        } else if (array instanceof Collection) {
-            this.addAll((Collection<?>)array, wrap, recursionDepth, jsonParserConfiguration);
-        } else if (array instanceof Iterable) {
-            this.addAll((Iterable<?>)array, wrap);
+            this.myArrayList.addAll(ja.myArrayList);
+        } else if (array instanceof Collection<?> coll) {
+            this.addAll(coll, wrap, recursionDepth, jsonParserConfiguration);
+        } else if (array instanceof Iterable<?> iter) {
+            this.addAll(iter, wrap);
         } else {
             throw new JSONException(
                     "JSONArray initial value should be a string or collection or array.");

@@ -11,7 +11,7 @@ Public Domain.
  * @author JSON.org
  * @version 2016-05-13
  */
-public class JSONPointerException extends JSONException {
+public final class JSONPointerException extends JSONException {
     private static final long serialVersionUID = 8872944667561856751L;
 
     /**

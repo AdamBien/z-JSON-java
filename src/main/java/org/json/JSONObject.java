@@ -148,12 +148,10 @@ public class JSONObject {
      * Set of method names that should be excluded when identifying record-style accessors.
      * These are common bean/Object method names that are not property accessors.
      */
-    private static final Set<String> EXCLUDED_RECORD_METHOD_NAMES = Collections.unmodifiableSet(
-            new HashSet<String>(Arrays.asList(
-                    "get", "is", "set",
-                    "toString", "hashCode", "equals", "clone",
-                    "notify", "notifyAll", "wait"
-            ))
+    private static final Set<String> EXCLUDED_RECORD_METHOD_NAMES = Set.of(
+            "get", "is", "set",
+            "toString", "hashCode", "equals", "clone",
+            "notify", "notifyAll", "wait"
     );
 
     /**
@@ -166,7 +164,7 @@ public class JSONObject {
         // implementations to rearrange their items for a faster element
         // retrieval based on associative access.
         // Therefore, an implementation mustn't rely on the order of the item.
-        this.map = new HashMap<String, Object>();
+        this.map = new HashMap<>();
     }
 
     /**
@@ -242,16 +240,17 @@ public class JSONObject {
         char c = jsonTokener.nextClean();
 
         switch (c) {
-            case 0:
-                throw jsonTokener.syntaxError("A JSONObject text must end with '}'");
-            case '}':
+            case 0 -> throw jsonTokener.syntaxError("A JSONObject text must end with '}'");
+            case '}' -> {
                 if (isInitial && jsonParserConfiguration.isStrictMode() && jsonTokener.nextClean() != 0) {
                     throw jsonTokener.syntaxError("Strict mode error: Unparsed characters found at end of input text");
                 }
                 return true;
-            default:
+            }
+            default -> {
                 obj = jsonTokener.nextSimpleValue(c);
                 key = obj.toString();
+            }
         }
 
         checkKeyForStrictMode(jsonTokener, jsonParserConfiguration, obj);
@@ -293,38 +292,38 @@ public class JSONObject {
      * @return
      */
     private static boolean parseEndOfKeyValuePair(JSONTokener jsonTokener, JSONParserConfiguration jsonParserConfiguration, boolean isInitial) {
-        switch (jsonTokener.nextClean()) {
-            case ';':
+        return switch (jsonTokener.nextClean()) {
+            case ';' -> {
                 // In strict mode semicolon is not a valid separator
                 if (jsonParserConfiguration.isStrictMode()) {
                     throw jsonTokener.syntaxError("Strict mode error: Invalid character ';' found");
                 }
-                break;
-            case ',':
+                yield false;
+            }
+            case ',' -> {
                 if (jsonTokener.nextClean() == '}') {
                     // trailing commas are not allowed in strict mode
                     if (jsonParserConfiguration.isStrictMode()) {
                         throw jsonTokener.syntaxError("Strict mode error: Expected another object element");
                     }
                     // End of JSON object
-                    return true;
+                    yield true;
                 }
                 if (jsonTokener.end()) {
                     throw jsonTokener.syntaxError("A JSONObject text must end with '}'");
                 }
                 jsonTokener.back();
-                break;
-            case '}':
+                yield false;
+            }
+            case '}' -> {
                 if (isInitial && jsonParserConfiguration.isStrictMode() && jsonTokener.nextClean() != 0) {
                     throw jsonTokener.syntaxError("Strict mode error: Unparsed characters found at end of input text");
                 }
                 // End of JSON object
-                return true;
-            default:
-                throw jsonTokener.syntaxError("Expected a ',' or '}'");
-        }
-        // Not at end of JSON object
-        return false;
+                yield true;
+            }
+            default -> throw jsonTokener.syntaxError("Expected a ',' or '}'");
+        };
     }
 
     /**
@@ -383,9 +382,9 @@ public class JSONObject {
           throw new JSONException("JSONObject has reached recursion depth limit of " + jsonParserConfiguration.getMaxNestingDepth());
         }
         if (m == null) {
-            this.map = new HashMap<String, Object>();
+            this.map = new HashMap<>();
         } else {
-            this.map = new HashMap<String, Object>(m.size());
+            this.map = new HashMap<>(m.size());
         	for (final Entry<?, ?> e : m.entrySet()) {
         	    if(e.getKey() == null) {
         	        throw new NullPointerException("Null key.");
@@ -585,7 +584,7 @@ public class JSONObject {
      * @param initialCapacity initial capacity of the internal map.
      */
     protected JSONObject(int initialCapacity){
-        this.map = new HashMap<String, Object>(initialCapacity);
+        this.map = new HashMap<>(initialCapacity);
     }
 
     /**
@@ -616,8 +615,8 @@ public class JSONObject {
             this.put(key,
                     value instanceof JSONArray ? new JSONArray().put(value)
                             : value);
-        } else if (object instanceof JSONArray) {
-            ((JSONArray) object).put(value);
+        } else if (object instanceof JSONArray ja) {
+            ja.put(value);
         } else {
             this.put(key, new JSONArray().put(object).put(value));
         }
@@ -646,8 +645,8 @@ public class JSONObject {
         Object object = this.opt(key);
         if (object == null) {
             this.put(key, new JSONArray().put(value));
-        } else if (object instanceof JSONArray) {
-            this.put(key, ((JSONArray) object).put(value));
+        } else if (object instanceof JSONArray ja) {
+            this.put(key, ja.put(value));
         } else {
             throw wrongValueFormatException(key, "JSONArray", null, null);
         }
@@ -740,10 +739,10 @@ public class JSONObject {
     public boolean getBoolean(String key) throws JSONException {
         Object object = this.get(key);
         if (Boolean.FALSE.equals(object)
-                || (object instanceof String && "false".equalsIgnoreCase((String) object))) {
+                || (object instanceof String s && "false".equalsIgnoreCase(s))) {
             return false;
         } else if (Boolean.TRUE.equals(object)
-                || (object instanceof String && "true".equalsIgnoreCase((String) object))) {
+                || (object instanceof String s && "true".equalsIgnoreCase(s))) {
             return true;
         }
         throw wrongValueFormatException(key, "Boolean", object, null);
@@ -802,8 +801,8 @@ public class JSONObject {
      */
     public double getDouble(String key) throws JSONException {
         final Object object = this.get(key);
-        if(object instanceof Number) {
-            return ((Number)object).doubleValue();
+        if(object instanceof Number n) {
+            return n.doubleValue();
         }
         try {
             return Double.parseDouble(object.toString());
@@ -824,8 +823,8 @@ public class JSONObject {
      */
     public float getFloat(String key) throws JSONException {
         final Object object = this.get(key);
-        if(object instanceof Number) {
-            return ((Number)object).floatValue();
+        if(object instanceof Number n) {
+            return n.floatValue();
         }
         try {
             return Float.parseFloat(object.toString());
@@ -847,8 +846,8 @@ public class JSONObject {
     public Number getNumber(String key) throws JSONException {
         Object object = this.get(key);
         try {
-            if (object instanceof Number) {
-                return (Number)object;
+            if (object instanceof Number n) {
+                return n;
             }
             return stringToNumber(object.toString());
         } catch (Exception e) {
@@ -868,8 +867,8 @@ public class JSONObject {
      */
     public int getInt(String key) throws JSONException {
         final Object object = this.get(key);
-        if(object instanceof Number) {
-            return ((Number)object).intValue();
+        if(object instanceof Number n) {
+            return n.intValue();
         }
         try {
             return Integer.parseInt(object.toString());
@@ -889,8 +888,8 @@ public class JSONObject {
      */
     public JSONArray getJSONArray(String key) throws JSONException {
         Object object = this.get(key);
-        if (object instanceof JSONArray) {
-            return (JSONArray) object;
+        if (object instanceof JSONArray ja) {
+            return ja;
         }
         throw wrongValueFormatException(key, "JSONArray", object, null);
     }
@@ -906,8 +905,8 @@ public class JSONObject {
      */
     public JSONObject getJSONObject(String key) throws JSONException {
         Object object = this.get(key);
-        if (object instanceof JSONObject) {
-            return (JSONObject) object;
+        if (object instanceof JSONObject jo) {
+            return jo;
         }
         throw wrongValueFormatException(key, "JSONObject", object, null);
     }
@@ -924,8 +923,8 @@ public class JSONObject {
      */
     public long getLong(String key) throws JSONException {
         final Object object = this.get(key);
-        if(object instanceof Number) {
-            return ((Number)object).longValue();
+        if(object instanceof Number n) {
+            return n.longValue();
         }
         try {
             return Long.parseLong(object.toString());
@@ -965,7 +964,7 @@ public class JSONObject {
         if (length == 0) {
             return null;
         }
-        String[] names = new String[length];
+        var names = new String[length];
         for (int i = 0; i < length; i += 1) {
             names[i] = fields[i].getName();
         }
@@ -983,8 +982,8 @@ public class JSONObject {
      */
     public String getString(String key) throws JSONException {
         Object object = this.get(key);
-        if (object instanceof String) {
-            return (String) object;
+        if (object instanceof String s) {
+            return s;
         }
         throw wrongValueFormatException(key, "string", object, null);
     }
@@ -1019,18 +1018,18 @@ public class JSONObject {
         Object value = this.opt(key);
         if (value == null) {
             this.put(key, 1);
-        } else if (value instanceof Integer) {
-            this.put(key, ((Integer) value).intValue() + 1);
-        } else if (value instanceof Long) {
-            this.put(key, ((Long) value).longValue() + 1L);
-        } else if (value instanceof BigInteger) {
-            this.put(key, ((BigInteger)value).add(BigInteger.ONE));
-        } else if (value instanceof Float) {
-            this.put(key, ((Float) value).floatValue() + 1.0f);
-        } else if (value instanceof Double) {
-            this.put(key, ((Double) value).doubleValue() + 1.0d);
-        } else if (value instanceof BigDecimal) {
-            this.put(key, ((BigDecimal)value).add(BigDecimal.ONE));
+        } else if (value instanceof Integer i) {
+            this.put(key, i.intValue() + 1);
+        } else if (value instanceof Long l) {
+            this.put(key, l.longValue() + 1L);
+        } else if (value instanceof BigInteger bi) {
+            this.put(key, bi.add(BigInteger.ONE));
+        } else if (value instanceof Float f) {
+            this.put(key, f.floatValue() + 1.0f);
+        } else if (value instanceof Double d) {
+            this.put(key, d.doubleValue() + 1.0d);
+        } else if (value instanceof BigDecimal bd) {
+            this.put(key, bd.add(BigDecimal.ONE));
         } else {
             throw new JSONException("Unable to increment [" + quote(key) + "].");
         }
@@ -1248,8 +1247,8 @@ public class JSONObject {
         if (NULL.equals(val)) {
             return defaultValue;
         }
-        if (val instanceof Boolean){
-            return ((Boolean) val).booleanValue();
+        if (val instanceof Boolean b){
+            return b.booleanValue();
         }
         try {
             // we'll use the get anyway because it does string conversion.
@@ -1287,8 +1286,8 @@ public class JSONObject {
         if (NULL.equals(val)) {
             return defaultValue;
         }
-        if (val instanceof Boolean){
-            return ((Boolean) val).booleanValue();
+        if (val instanceof Boolean b){
+            return b.booleanValue();
         }
         try {
             // we'll use the get anyway because it does string conversion.
@@ -1339,11 +1338,11 @@ public class JSONObject {
         if (NULL.equals(val)) {
             return defaultValue;
         }
-        if (val instanceof BigDecimal){
-            return (BigDecimal) val;
+        if (val instanceof BigDecimal bd){
+            return bd;
         }
-        if (val instanceof BigInteger){
-            return new BigDecimal((BigInteger) val);
+        if (val instanceof BigInteger bi){
+            return new BigDecimal(bi);
         }
         if (val instanceof Double || val instanceof Float){
             if (!numberIsFinite((Number)val)) {
@@ -1395,11 +1394,11 @@ public class JSONObject {
         if (NULL.equals(val)) {
             return defaultValue;
         }
-        if (val instanceof BigInteger){
-            return (BigInteger) val;
+        if (val instanceof BigInteger bi){
+            return bi;
         }
-        if (val instanceof BigDecimal){
-            return ((BigDecimal) val).toBigInteger();
+        if (val instanceof BigDecimal bd){
+            return bd.toBigInteger();
         }
         if (val instanceof Double || val instanceof Float){
             if (!numberIsFinite((Number)val)) {
@@ -1646,7 +1645,7 @@ public class JSONObject {
      */
     public JSONArray optJSONArray(String key, JSONArray defaultValue) {
         Object object = this.opt(key);
-        return object instanceof JSONArray ? (JSONArray) object : defaultValue;
+        return object instanceof JSONArray ja ? ja : defaultValue;
     }
 
     /**
@@ -1671,7 +1670,7 @@ public class JSONObject {
      */
     public JSONObject optJSONObject(String key, JSONObject defaultValue) {
         Object object = this.opt(key);
-        return object instanceof JSONObject ? (JSONObject) object : defaultValue;
+        return object instanceof JSONObject jo ? jo : defaultValue;
     }
 
     /**
@@ -1771,8 +1770,8 @@ public class JSONObject {
         if (NULL.equals(val)) {
             return defaultValue;
         }
-        if (val instanceof Number){
-            return (Number) val;
+        if (val instanceof Number n){
+            return n;
         }
 
         try {
@@ -2032,9 +2031,9 @@ public class JSONObject {
         // we don't use the result anywhere outside of wrap
         // if it's a resource we should be sure to close it
         // after calling toString
-        if (input instanceof Closeable) {
+        if (input instanceof Closeable c) {
             try {
-                ((Closeable) input).close();
+                c.close();
             } catch (IOException ignore) {
                 // close has failed; best effort has been made
             }
@@ -2444,7 +2443,7 @@ public class JSONObject {
         if (string == null || string.isEmpty()) {
             return "\"\"";
         }
-        Writer sw = new StringBuilderWriter(string.length() + 2);
+        var sw = new StringBuilderWriter(string.length() + 2);
         try {
             return quote(string, sw).toString();
         } catch (IOException ignored) {
@@ -2477,34 +2476,22 @@ public class JSONObject {
             b = c;
             c = string.charAt(i);
             switch (c) {
-            case '\\':
-            case '"':
+            case '\\', '"' -> {
                 w.write('\\');
                 w.write(c);
-                break;
-            case '/':
+            }
+            case '/' -> {
                 if (b == '<') {
                     w.write('\\');
                 }
                 w.write(c);
-                break;
-            case '\b':
-                w.write("\\b");
-                break;
-            case '\t':
-                w.write("\\t");
-                break;
-            case '\n':
-                w.write("\\n");
-                break;
-            case '\f':
-                w.write("\\f");
-                break;
-            case '\r':
-                w.write("\\r");
-                break;
-            default:
-                writeAsHex(w, c);
+            }
+            case '\b' -> w.write("\\b");
+            case '\t' -> w.write("\\t");
+            case '\n' -> w.write("\\n");
+            case '\f' -> w.write("\\f");
+            case '\r' -> w.write("\\r");
+            default -> writeAsHex(w, c);
             }
         }
         w.write('"');
@@ -2552,23 +2539,23 @@ public class JSONObject {
      */
     public boolean similar(Object other) {
         try {
-            if (!(other instanceof JSONObject)) {
+            if (!(other instanceof JSONObject jo)) {
                 return false;
             }
-            if (!this.keySet().equals(((JSONObject)other).keySet())) {
+            if (!this.keySet().equals(jo.keySet())) {
                 return false;
             }
-            return checkSimilarEntries(other);
+            return checkSimilarEntries(jo);
         } catch (Exception e) {
             return false;
         }
     }
 
-    private boolean checkSimilarEntries(Object other) {
+    private boolean checkSimilarEntries(JSONObject other) {
         for (final Entry<String,?> entry : this.entrySet()) {
             String name = entry.getKey();
             Object valueThis = entry.getValue();
-            Object valueOther = ((JSONObject)other).get(name);
+            Object valueOther = other.get(name);
             if(valueThis == valueOther) {
                 continue;
             }
@@ -2590,14 +2577,14 @@ public class JSONObject {
      * @return  true if match, else false
      */
     private boolean checkObjectType(Object valueThis, Object valueOther) {
-        if (valueThis instanceof JSONObject) {
-            return ((JSONObject)valueThis).similar(valueOther);
-        } else if (valueThis instanceof JSONArray) {
-            return ((JSONArray)valueThis).similar(valueOther);
-        } else if (valueThis instanceof Number && valueOther instanceof Number) {
-            return isNumberSimilar((Number)valueThis, (Number)valueOther);
-        } else if (valueThis instanceof JSONString && valueOther instanceof JSONString) {
-            return ((JSONString) valueThis).toJSONString().equals(((JSONString) valueOther).toJSONString());
+        if (valueThis instanceof JSONObject jo) {
+            return jo.similar(valueOther);
+        } else if (valueThis instanceof JSONArray ja) {
+            return ja.similar(valueOther);
+        } else if (valueThis instanceof Number nThis && valueOther instanceof Number nOther) {
+            return isNumberSimilar(nThis, nOther);
+        } else if (valueThis instanceof JSONString jsThis && valueOther instanceof JSONString jsOther) {
+            return jsThis.toJSONString().equals(jsOther.toJSONString());
         } else if (!valueThis.equals(valueOther)) {
             return false;
         }
@@ -2627,9 +2614,9 @@ public class JSONObject {
 
         // if the classes are the same and implement Comparable
         // then use the built in compare first.
-        if(l.getClass().equals(r.getClass()) && l instanceof Comparable) {
+        if(l.getClass().equals(r.getClass()) && l instanceof Comparable c) {
             @SuppressWarnings({ "rawtypes", "unchecked" })
-            int compareTo = ((Comparable)l).compareTo(r);
+            int compareTo = c.compareTo(r);
             return compareTo==0;
         }
 
@@ -2645,9 +2632,9 @@ public class JSONObject {
     }
 
     private static boolean numberIsFinite(Number n) {
-        if (n instanceof Double && (((Double) n).isInfinite() || ((Double) n).isNaN())) {
+        if (n instanceof Double d && (d.isInfinite() || d.isNaN())) {
             return false;
-        } else if (n instanceof Float && (((Float) n).isInfinite() || ((Float) n).isNaN())) {
+        } else if (n instanceof Float f && (f.isInfinite() || f.isNaN())) {
             return false;
         }
         return true;
@@ -2735,7 +2722,7 @@ public class JSONObject {
             // BigInteger#intValueExact uses. Increases GC, but objects hold
             // only what they need. i.e. Less runtime overhead if the value is
             // long lived.
-            BigInteger bi = new BigInteger(val);
+            var bi = new BigInteger(val);
             if(bi.bitLength() <= 31){
                 return Integer.valueOf(bi.intValue());
             }
@@ -2779,7 +2766,7 @@ public class JSONObject {
         // representation. BigDecimal doesn't support -0.0, ensure we
         // keep that by forcing a decimal.
         try {
-            BigDecimal bd = new BigDecimal(val);
+            var bd = new BigDecimal(val);
             if(initial == '-' && BigDecimal.ZERO.compareTo(bd)==0) {
                 return Double.valueOf(-0.0);
             }
@@ -2807,7 +2794,7 @@ public class JSONObject {
      *             If o is a non-finite number.
      */
     public static void testValidity(Object o) throws JSONException {
-        if (o instanceof Number && !numberIsFinite((Number) o)) {
+        if (o instanceof Number n && !numberIsFinite(n)) {
             throw new JSONException("JSON does not allow non-finite numbers.");
         }
     }
@@ -2827,7 +2814,7 @@ public class JSONObject {
         if (names == null || names.isEmpty()) {
             return null;
         }
-        JSONArray ja = new JSONArray();
+        var ja = new JSONArray();
         for (int i = 0; i < names.length(); i += 1) {
             ja.put(this.opt(names.getString(i)));
         }
@@ -2887,7 +2874,7 @@ public class JSONObject {
         // 6 characters are the minimum to serialise a key value pair e.g.: "k":1,
         // and we don't want to oversize the initial capacity
         int initialSize = map.size() * 6;
-        Writer w = new StringBuilderWriter(Math.max(initialSize, 16));
+        var w = new StringBuilderWriter(Math.max(initialSize, 16));
         return this.write(w, indentFactor, 0).toString();
     }
 
@@ -2979,15 +2966,13 @@ public class JSONObject {
                 return object;
             }
 
-            if (object instanceof Collection) {
-                Collection<?> coll = (Collection<?>) object;
+            if (object instanceof Collection<?> coll) {
                 return new JSONArray(coll, recursionDepth, jsonParserConfiguration);
             }
             if (object.getClass().isArray()) {
                 return new JSONArray(object);
             }
-            if (object instanceof Map) {
-                Map<?, ?> map = (Map<?, ?>) object;
+            if (object instanceof Map<?, ?> map) {
                 return new JSONObject(map, recursionDepth, jsonParserConfiguration);
             }
             Package objectPackage = object.getClass().getPackage();
@@ -3036,22 +3021,20 @@ public class JSONObject {
             // assuming most values are Strings, so testing it early
             quote(value.toString(), writer);
             return writer;
-        } else if (value instanceof Number) {
+        } else if (value instanceof Number n) {
             // may throw an exception
-            processNumberToWriteValue(writer, (Number) value);
+            processNumberToWriteValue(writer, n);
         } else if (value instanceof Boolean) {
             writer.write(value.toString());
-        } else if (value instanceof Enum<?>) {
-            writer.write(quote(((Enum<?>)value).name()));
-        } else if (value instanceof JSONObject) {
-            ((JSONObject) value).write(writer, indentFactor, indent);
-        } else if (value instanceof JSONArray) {
-            ((JSONArray) value).write(writer, indentFactor, indent);
-        } else if (value instanceof Map) {
-            Map<?, ?> map = (Map<?, ?>) value;
+        } else if (value instanceof Enum<?> e) {
+            writer.write(quote(e.name()));
+        } else if (value instanceof JSONObject jo) {
+            jo.write(writer, indentFactor, indent);
+        } else if (value instanceof JSONArray ja) {
+            ja.write(writer, indentFactor, indent);
+        } else if (value instanceof Map<?, ?> map) {
             new JSONObject(map).write(writer, indentFactor, indent);
-        } else if (value instanceof Collection) {
-            Collection<?> coll = (Collection<?>) value;
+        } else if (value instanceof Collection<?> coll) {
             new JSONArray(coll).write(writer, indentFactor, indent);
         } else if (value.getClass().isArray()) {
             new JSONArray(value).write(writer, indentFactor, indent);
@@ -3229,15 +3212,15 @@ public class JSONObject {
      * @return a java.util.Map containing the entries of this object
      */
     public Map<String, Object> toMap() {
-        Map<String, Object> results = new HashMap<String, Object>();
+        Map<String, Object> results = new HashMap<>();
         for (Entry<String, Object> entry : this.entrySet()) {
             Object value;
             if (entry.getValue() == null || NULL.equals(entry.getValue())) {
                 value = null;
-            } else if (entry.getValue() instanceof JSONObject) {
-                value = ((JSONObject) entry.getValue()).toMap();
-            } else if (entry.getValue() instanceof JSONArray) {
-                value = ((JSONArray) entry.getValue()).toList();
+            } else if (entry.getValue() instanceof JSONObject jo) {
+                value = jo.toMap();
+            } else if (entry.getValue() instanceof JSONArray ja) {
+                value = ja.toList();
             } else {
                 value = entry.getValue();
             }
@@ -3290,10 +3273,10 @@ public class JSONObject {
      * Helper method to extract the raw Class from Type.
      */
     private Class<?> getRawType(Type type) {
-        if (type instanceof Class) {
-            return (Class<?>) type;
-        } else if (type instanceof ParameterizedType) {
-            return (Class<?>) ((ParameterizedType) type).getRawType();
+        if (type instanceof Class<?> c) {
+            return c;
+        } else if (type instanceof ParameterizedType pt) {
+            return (Class<?>) pt.getRawType();
         } else if (type instanceof GenericArrayType) {
             return Object[].class; // Simplified handling for arrays
         }
@@ -3304,8 +3287,8 @@ public class JSONObject {
      * Extracts the element Type for a Collection Type.
      */
     private Type getElementType(Type type) {
-        if (type instanceof ParameterizedType) {
-            Type[] args = ((ParameterizedType) type).getActualTypeArguments();
+        if (type instanceof ParameterizedType pt) {
+            Type[] args = pt.getActualTypeArguments();
             return args.length > 0 ? args[0] : Object.class;
         }
         return Object.class;
@@ -3315,8 +3298,8 @@ public class JSONObject {
      * Extracts the key and value Types for a Map Type.
      */
     private Type[] getMapTypes(Type type) {
-        if (type instanceof ParameterizedType) {
-            Type[] args = ((ParameterizedType) type).getActualTypeArguments();
+        if (type instanceof ParameterizedType pt) {
+            Type[] args = pt.getActualTypeArguments();
             if (args.length == 2) {
                 return args;
             }
@@ -3338,7 +3321,7 @@ public class JSONObject {
      * @return an instance of Object T with fields populated from the JSON string
      */
     public static <T> T fromJson(String jsonString, Class<T> clazz) {
-        JSONObject jsonObject = new JSONObject(jsonString);
+        var jsonObject = new JSONObject(jsonString);
         return jsonObject.fromJson(clazz);
     }
 

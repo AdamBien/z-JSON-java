@@ -84,7 +84,7 @@ public class ParserConfiguration {
      */
     @SuppressWarnings("unchecked")
     public <T extends ParserConfiguration> T withKeepStrings(final boolean newVal) {
-        T newConfig = (T) this.clone();
+        var newConfig = (T) this.clone();
         newConfig.keepStrings = newVal;
         return newConfig;
     }
@@ -113,7 +113,7 @@ public class ParserConfiguration {
      */
     @SuppressWarnings("unchecked")
     public <T extends ParserConfiguration> T withMaxNestingDepth(int maxNestingDepth) {
-        T newConfig = (T) this.clone();
+        var newConfig = (T) this.clone();
 
         if (maxNestingDepth > UNDEFINED_MAXIMUM_NESTING_DEPTH) {
             newConfig.maxNestingDepth = maxNestingDepth;

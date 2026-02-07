@@ -2,9 +2,9 @@ package org.json;
 
 import static java.lang.String.format;
 
-import java.io.UnsupportedEncodingException;
 import java.net.URLDecoder;
 import java.net.URLEncoder;
+import java.nio.charset.StandardCharsets;
 import java.util.ArrayList;
 import java.util.Collections;
 import java.util.List;
@@ -33,9 +33,6 @@ Public Domain.
  */
 public class JSONPointer {
 
-    // used for URL encoding and decoding
-    private static final String ENCODING = "utf-8";
-
     /**
      * This class allows the user to build a JSONPointer in steps, using
      * exactly one segment in each step.
@@ -49,7 +46,7 @@ public class JSONPointer {
         }
 
         // Segments for the eventual JSONPointer string
-        private final List<String> refTokens = new ArrayList<String>();
+        private final List<String> refTokens = new ArrayList<>();
 
         /**
          * Creates a {@code JSONPointer} instance using the tokens previously set using the
@@ -134,17 +131,13 @@ public class JSONPointer {
         String refs;
         if (pointer.startsWith("#/")) {
             refs = pointer.substring(2);
-            try {
-                refs = URLDecoder.decode(refs, ENCODING);
-            } catch (UnsupportedEncodingException e) {
-                throw new RuntimeException(e);
-            }
+            refs = URLDecoder.decode(refs, StandardCharsets.UTF_8);
         } else if (pointer.startsWith("/")) {
             refs = pointer.substring(1);
         } else {
             throw new IllegalArgumentException("a JSON pointer should start with '/' or '#/'");
         }
-        this.refTokens = new ArrayList<String>();
+        this.refTokens = new ArrayList<>();
         int slashIdx = -1;
         int prevSlashIdx = 0;
         do {
@@ -176,7 +169,7 @@ public class JSONPointer {
      *                  Each token identifies a step in the path to the targeted value.
      */
     public JSONPointer(List<String> refTokens) {
-        this.refTokens = new ArrayList<String>(refTokens);
+        this.refTokens = new ArrayList<>(refTokens);
     }
 
     /**
@@ -246,7 +239,7 @@ public class JSONPointer {
      */
     @Override
     public String toString() {
-        StringBuilder rval = new StringBuilder();
+        var rval = new StringBuilder();
         for (String token: this.refTokens) {
             rval.append('/').append(escape(token));
         }
@@ -273,15 +266,11 @@ public class JSONPointer {
      * @return a uri fragment string
      */
     public String toURIFragment() {
-        try {
-            StringBuilder rval = new StringBuilder("#");
-            for (String token : this.refTokens) {
-                rval.append('/').append(URLEncoder.encode(token, ENCODING));
-            }
-            return rval.toString();
-        } catch (UnsupportedEncodingException e) {
-            throw new RuntimeException(e);
+        var rval = new StringBuilder("#");
+        for (String token : this.refTokens) {
+            rval.append('/').append(URLEncoder.encode(token, StandardCharsets.UTF_8));
         }
+        return rval.toString();
     }
     
 }

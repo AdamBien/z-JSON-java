@@ -15,7 +15,6 @@ public class StringBuilderWriter extends Writer {
      */
     public StringBuilderWriter() {
         builder = new StringBuilder();
-        lock = builder;
     }
 
     /**
@@ -28,7 +27,6 @@ public class StringBuilderWriter extends Writer {
      */
     public StringBuilderWriter(int initialSize) {
         builder = new StringBuilder(initialSize);
-        lock = builder;
     }
 
     @Override
