@@ -10,7 +10,7 @@ Public Domain.
  * @author JSON.org
  * @version 2015-12-09
  */
-public sealed class JSONException extends RuntimeException permits JSONPointerException {
+public class JSONException extends RuntimeException {
     /** Serialization ID */
     private static final long serialVersionUID = 0;
 

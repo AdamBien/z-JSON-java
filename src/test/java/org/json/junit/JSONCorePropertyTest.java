@@ -4,11 +4,8 @@ import com.pholser.junit.quickcheck.Property;
 import com.pholser.junit.quickcheck.runner.JUnitQuickcheck;
 import org.json.JSONArray;
 import org.json.JSONObject;
-import org.json.JSONPointer;
 import org.junit.runner.RunWith;
 
-import java.util.Arrays;
-import java.util.List;
 import java.util.Random;
 
 import static org.junit.Assert.assertEquals;
@@ -92,54 +89,6 @@ public class JSONCorePropertyTest {
                 original.similar(parsed)
             );
         }
-    }
-
-    /**
-     * Feature: json-core-refactoring, Property 4: JSONPointer resolution
-     *
-     * For any JSONObject containing a nested structure and any valid JSON Pointer
-     * string (RFC 6901) that addresses an existing value within that structure,
-     * resolving the pointer via JSONPointer.queryFrom() should return the value
-     * at the addressed location.
-     *
-     * Validates: Requirements 5.7
-     */
-    @Property(trials = 100)
-    public void jsonPointerResolution(long seed) {
-        Random rng = new Random(seed);
-
-        // Build a nested structure with known paths
-        JSONObject root = new JSONObject();
-        String leafKey = "key" + rng.nextInt(50);
-        Object leafValue = generateSimpleValue(rng);
-
-        // Decide nesting depth (1 to 3 levels)
-        int depth = 1 + rng.nextInt(3);
-        List<String> pathTokens = new java.util.ArrayList<>();
-        JSONObject current = root;
-
-        for (int i = 0; i < depth - 1; i++) {
-            String segment = "level" + i + "_" + rng.nextInt(50);
-            pathTokens.add(segment);
-            JSONObject nested = new JSONObject();
-            current.put(segment, nested);
-            current = nested;
-        }
-        pathTokens.add(leafKey);
-        current.put(leafKey, leafValue);
-
-        // Build the JSON Pointer string (RFC 6901)
-        StringBuilder pointerBuilder = new StringBuilder();
-        for (String token : pathTokens) {
-            pointerBuilder.append("/");
-            // Escape ~ and / per RFC 6901
-            pointerBuilder.append(token.replace("~", "~0").replace("/", "~1"));
-        }
-
-        JSONPointer pointer = new JSONPointer(pointerBuilder.toString());
-        Object resolved = pointer.queryFrom(root);
-
-        assertJsonValuesEquivalent(leafValue, resolved);
     }
 
     // --- Helper methods ---

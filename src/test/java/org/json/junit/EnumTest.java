@@ -49,8 +49,8 @@ public class EnumTest {
         Object doc = Configuration.defaultConfiguration().jsonProvider()
                 .parse(jsonObject.toString());
         assertTrue("expecting 2 items in top level object", ((Map<?,?>)(JsonPath.read(doc, "$"))).size() == 2);
-        assertTrue("expecting val 2", "val 2".equals(jsonObject.query("/value")));
-        assertTrue("expecting 2", Integer.valueOf(2).equals(jsonObject.query("/intVal")));
+        assertTrue("expecting val 2", "val 2".equals(jsonObject.get("value")));
+        assertTrue("expecting 2", Integer.valueOf(2).equals(jsonObject.get("intVal")));
 
         /**
          * class which contains enum instances. Each enum should be stored
@@ -67,8 +67,8 @@ public class EnumTest {
         assertTrue("expected 2 myEnumField items", "VAL3".equals((JsonPath.read(doc, "$.myEnumField"))));
         assertTrue("expected 0 myEnum items", "VAL1".equals((JsonPath.read(doc, "$.myEnum"))));
 
-        assertTrue("expecting MyEnumField.VAL3", MyEnumField.VAL3.equals(jsonObject.query("/myEnumField")));
-        assertTrue("expecting MyEnum.VAL1", MyEnum.VAL1.equals(jsonObject.query("/myEnum")));
+        assertTrue("expecting MyEnumField.VAL3", MyEnumField.VAL3.equals(jsonObject.get("myEnumField")));
+        assertTrue("expecting MyEnum.VAL1", MyEnum.VAL1.equals(jsonObject.get("myEnum")));
     }
 
     /**
@@ -88,9 +88,9 @@ public class EnumTest {
         // validate JSON object
         Object doc = Configuration.defaultConfiguration().jsonProvider().parse(jsonObject.toString());
         assertTrue("expected 3 top level items", ((Map<?,?>)(JsonPath.read(doc, "$"))).size() == 3);
-        assertTrue("expected VAL1", MyEnum.VAL1.equals(jsonObject.query("/VAL1")));
-        assertTrue("expected VAL2", MyEnum.VAL2.equals(jsonObject.query("/VAL2")));
-        assertTrue("expected VAL3", MyEnum.VAL3.equals(jsonObject.query("/VAL3")));
+        assertTrue("expected VAL1", MyEnum.VAL1.equals(jsonObject.get("VAL1")));
+        assertTrue("expected VAL2", MyEnum.VAL2.equals(jsonObject.get("VAL2")));
+        assertTrue("expected VAL3", MyEnum.VAL3.equals(jsonObject.get("VAL3")));
 
         MyEnumField myEnumField = MyEnumField.VAL3;
         names = JSONObject.getNames(myEnumField);
@@ -98,9 +98,9 @@ public class EnumTest {
         jsonObject = new JSONObject(myEnumField, names);
         doc = Configuration.defaultConfiguration().jsonProvider().parse(jsonObject.toString());
         assertTrue("expected 3 top level items", ((Map<?,?>)(JsonPath.read(doc, "$"))).size() == 3);
-        assertTrue("expected VAL1", MyEnumField.VAL1.equals(jsonObject.query("/VAL1")));
-        assertTrue("expected VAL2", MyEnumField.VAL2.equals(jsonObject.query("/VAL2")));
-        assertTrue("expected VAL3", MyEnumField.VAL3.equals(jsonObject.query("/VAL3")));
+        assertTrue("expected VAL1", MyEnumField.VAL1.equals(jsonObject.get("VAL1")));
+        assertTrue("expected VAL2", MyEnumField.VAL2.equals(jsonObject.get("VAL2")));
+        assertTrue("expected VAL3", MyEnumField.VAL3.equals(jsonObject.get("VAL3")));
     }
     
     /**
@@ -158,8 +158,8 @@ public class EnumTest {
         // validate JSON content
         Object doc = Configuration.defaultConfiguration().jsonProvider().parse(jsonObject.toString());
         assertTrue("expected 2 top level objects", ((Map<?,?>)(JsonPath.read(doc, "$"))).size() == 2);
-        assertTrue("expected VAL2", MyEnum.VAL2.equals(jsonObject.query("/myEnum")));
-        assertTrue("expected VAL1", MyEnumField.VAL1.equals(jsonObject.query("/myEnumField")));
+        assertTrue("expected VAL2", MyEnum.VAL2.equals(jsonObject.get("myEnum")));
+        assertTrue("expected VAL1", MyEnumField.VAL1.equals(jsonObject.get("myEnumField")));
         
         JSONArray jsonArray = new JSONArray();
         jsonArray.put(myEnum);
@@ -168,8 +168,8 @@ public class EnumTest {
         // validate JSON content
         doc = Configuration.defaultConfiguration().jsonProvider().parse(jsonArray.toString());
         assertTrue("expected 2 top level objects", ((List<?>)(JsonPath.read(doc, "$"))).size() == 2);
-        assertTrue("expected VAL2", MyEnum.VAL2.equals(jsonArray.query("/0")));
-        assertTrue("expected VAL1", MyEnumField.VAL1.equals(jsonArray.query("/1")));
+        assertTrue("expected VAL2", MyEnum.VAL2.equals(jsonArray.get(0)));
+        assertTrue("expected VAL1", MyEnumField.VAL1.equals(jsonArray.get(1)));
 
         /**
          * Leaving these tests because they exercise get, opt, and remove
@@ -227,8 +227,8 @@ public class EnumTest {
         // validate JSON content
         Object doc = Configuration.defaultConfiguration().jsonProvider().parse(jsonObject.toString());
         assertTrue("expected 2 top level items", ((Map<?,?>)(JsonPath.read(doc, "$"))).size() == 2);
-        assertTrue("expected val 2", "val 2".equals(jsonObject.query("/value")));
-        assertTrue("expected 2", Integer.valueOf(2).equals(jsonObject.query("/intVal")));
+        assertTrue("expected val 2", "val 2".equals(jsonObject.get("value")));
+        assertTrue("expected 2", Integer.valueOf(2).equals(jsonObject.get("intVal")));
 
         MyEnumClass myEnumClass = new MyEnumClass();
         myEnumClass.setMyEnum(MyEnum.VAL1);
@@ -247,9 +247,9 @@ public class EnumTest {
         // validate JSON content
         doc = Configuration.defaultConfiguration().jsonProvider().parse(jsonObject.toString());
         assertTrue("expected 3 top level items", ((Map<?,?>)(JsonPath.read(doc, "$"))).size() == 3);
-        assertTrue("expected VAL1", MyEnum.VAL1.equals(jsonObject.query("/VAL1")));
-        assertTrue("expected VAL2", MyEnum.VAL2.equals(jsonObject.query("/VAL2")));
-        assertTrue("expected VAL3", MyEnum.VAL3.equals(jsonObject.query("/VAL3")));
+        assertTrue("expected VAL1", MyEnum.VAL1.equals(jsonObject.get("VAL1")));
+        assertTrue("expected VAL2", MyEnum.VAL2.equals(jsonObject.get("VAL2")));
+        assertTrue("expected VAL3", MyEnum.VAL3.equals(jsonObject.get("VAL3")));
         
         names = JSONObject.getNames(myEnumField);
         jsonObject = new JSONObject(myEnumField, names);
@@ -257,9 +257,9 @@ public class EnumTest {
         // validate JSON content
         doc = Configuration.defaultConfiguration().jsonProvider().parse(jsonObject.toString());
         assertTrue("expected 3 top level items", ((Map<?,?>)(JsonPath.read(doc, "$"))).size() == 3);
-        assertTrue("expected VAL1", MyEnumField.VAL1.equals(jsonObject.query("/VAL1")));
-        assertTrue("expected VAL2", MyEnumField.VAL2.equals(jsonObject.query("/VAL2")));
-        assertTrue("expected VAL3", MyEnumField.VAL3.equals(jsonObject.query("/VAL3")));
+        assertTrue("expected VAL1", MyEnumField.VAL1.equals(jsonObject.get("VAL1")));
+        assertTrue("expected VAL2", MyEnumField.VAL2.equals(jsonObject.get("VAL2")));
+        assertTrue("expected VAL3", MyEnumField.VAL3.equals(jsonObject.get("VAL3")));
 
         expectedStr = "{\"myEnum\":\"VAL2\", \"myEnumField\":\"VAL2\"}";
         jsonObject = new JSONObject();
@@ -269,8 +269,8 @@ public class EnumTest {
         // validate JSON content
         doc = Configuration.defaultConfiguration().jsonProvider().parse(jsonObject.toString());
         assertTrue("expected 2 top level items", ((Map<?,?>)(JsonPath.read(doc, "$"))).size() == 2);
-        assertTrue("expected VAL2", MyEnum.VAL2.equals(jsonObject.query("/myEnum")));
-        assertTrue("expected VAL2", MyEnumField.VAL2.equals(jsonObject.query("/myEnumField")));
+        assertTrue("expected VAL2", MyEnum.VAL2.equals(jsonObject.get("myEnum")));
+        assertTrue("expected VAL2", MyEnumField.VAL2.equals(jsonObject.get("myEnumField")));
 
         JSONArray jsonArray = new JSONArray();
         jsonArray.put(myEnum);
@@ -279,8 +279,8 @@ public class EnumTest {
         // validate JSON content
         doc = Configuration.defaultConfiguration().jsonProvider().parse(jsonArray.toString());
         assertTrue("expected 2 top level items", ((List<?>)(JsonPath.read(doc, "$"))).size() == 2);
-        assertTrue("expected VAL2", MyEnum.VAL2.equals(jsonArray.query("/0")));
-        assertTrue("expected VAL2", MyEnumField.VAL2.equals(jsonArray.query("/1")));
+        assertTrue("expected VAL2", MyEnum.VAL2.equals(jsonArray.get(0)));
+        assertTrue("expected VAL2", MyEnumField.VAL2.equals(jsonArray.get(1)));
     }
 
     /**
@@ -297,7 +297,7 @@ public class EnumTest {
         // validate JSON content
         Object doc = Configuration.defaultConfiguration().jsonProvider().parse(jsonObject.toString());
         assertTrue("expected 1 top level items", ((Map<?,?>)(JsonPath.read(doc, "$"))).size() == 1);
-        assertTrue("expected VAL2", MyEnumField.VAL2.equals(jsonObject.query("/enum")));
+        assertTrue("expected VAL2", MyEnumField.VAL2.equals(jsonObject.get("enum")));
 
         MyEnumClass myEnumClass = new MyEnumClass();
         myEnumClass.setMyEnum(MyEnum.VAL1);
@@ -310,8 +310,8 @@ public class EnumTest {
         assertTrue("expected VAL3", "VAL3".equals((JsonPath.read(doc, "$.myEnumField"))));
         assertTrue("expected VAL1", "VAL1".equals((JsonPath.read(doc, "$.myEnum"))));
 
-        assertTrue("expecting MyEnumField.VAL3", MyEnumField.VAL3.equals(jsonObject.query("/myEnumField")));
-        assertTrue("expecting MyEnum.VAL1", MyEnum.VAL1.equals(jsonObject.query("/myEnum")));
+        assertTrue("expecting MyEnumField.VAL3", MyEnumField.VAL3.equals(jsonObject.get("myEnumField")));
+        assertTrue("expecting MyEnum.VAL1", MyEnum.VAL1.equals(jsonObject.get("myEnum")));
     }
 
     /**
