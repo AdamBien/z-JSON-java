@@ -209,7 +209,7 @@ public class JSONStringTest {
 
     /**
      * Test what happens when toJSONString() returns null. In one case,
-     * use the object's toString() method. In the other, throw a JSONException.
+     * use the object's toString() method. In the other, throw an IllegalStateException.
      */
     @Test
     public void testJSONNullStringValue() throws Exception {
@@ -223,13 +223,12 @@ public class JSONStringTest {
             String output = jsonArray.write(writer).toString();
             assertTrue("String values should be equal", "[\"the toString value\"]".equals(output));
     
-            // The only different between writeValue() and valueToString():
-            // in this case, valueToString throws a JSONException
+            // The only difference between writeValue() and valueToString():
+            // in this case, valueToString throws an IllegalStateException
             try {
                 output = JSONObject.valueToString(jsonString);
                 fail("Expected an exception, got a String value");
-            } catch (Exception e) {
-                assertTrue("Expected JSONException", e instanceof JSONException);
+            } catch (IllegalStateException e) {
                 assertTrue("Exception message does not match", "Bad value from toJSONString: null".equals(e.getMessage()));
             }
         } finally {
@@ -239,7 +238,7 @@ public class JSONStringTest {
 
     /**
      * Test what happens when toJSONString() returns an exception. In both
-     * cases, a JSONException is thrown, with the cause and message set from
+     * cases, an IllegalStateException is thrown, with the cause and message set from
      * the original exception.
      */
     @Test
@@ -253,10 +252,10 @@ public class JSONStringTest {
         try {
             jsonArray.write(writer).toString();
             fail("Expected an exception, got a String value");
-        } catch (JSONException e) {
+        } catch (IllegalStateException e) {
             assertEquals("Unable to write JSONArray value at index: 0", e.getMessage());
         } catch(Exception e) {
-            fail("Expected JSONException");
+            fail("Expected IllegalStateException");
         } finally {
             try {
                 writer.close();
@@ -266,10 +265,10 @@ public class JSONStringTest {
         try {
             JSONObject.valueToString(jsonString);
             fail("Expected an exception, got a String value");
-        } catch (JSONException e) {
-            assertTrue("Exception message does not match", "the exception value".equals(e.getMessage()));
+        } catch (IllegalStateException e) {
+            assertEquals("the exception value", e.getCause().getMessage());
         } catch(Exception e) {
-            fail("Expected JSONException");
+            fail("Expected IllegalStateException");
         }
     }
 

@@ -5,6 +5,7 @@ Public Domain.
  */
 
 import java.io.IOException;
+import java.io.UncheckedIOException;
 import java.io.Writer;
 import java.lang.reflect.Array;
 import java.math.BigDecimal;
@@ -79,10 +80,8 @@ public class JSONArray implements Iterable<Object> {
      *
      * @param x
      *            A JSONTokener
-     * @throws JSONException
-     *             If there is a syntax error.
      */
-    public JSONArray(JSONTokener x) throws JSONException {
+    public JSONArray(JSONTokener x) {
         this(x, x.getJsonParserConfiguration());
     }
 
@@ -91,9 +90,8 @@ public class JSONArray implements Iterable<Object> {
      *
      * @param x                       A JSONTokener instance from which the JSONArray is constructed.
      * @param jsonParserConfiguration A JSONParserConfiguration instance that controls the behavior of the parser.
-     * @throws JSONException If a syntax error occurs during the construction of the JSONArray.
      */
-    public JSONArray(JSONTokener x, JSONParserConfiguration jsonParserConfiguration) throws JSONException {
+    public JSONArray(JSONTokener x, JSONParserConfiguration jsonParserConfiguration) {
         this();
 
         boolean isInitial = x.getPrevious() == 0;
@@ -180,10 +178,8 @@ public class JSONArray implements Iterable<Object> {
      *            A string that begins with <code>[</code>&nbsp;<small>(left
      *            bracket)</small> and ends with <code>]</code>
      *            &nbsp;<small>(right bracket)</small>.
-     * @throws JSONException
-     *             If there is a syntax error.
      */
-    public JSONArray(String source) throws JSONException {
+    public JSONArray(String source) {
         this(source, new JSONParserConfiguration());
     }
 
@@ -195,10 +191,8 @@ public class JSONArray implements Iterable<Object> {
      *            bracket)</small> and ends with <code>]</code>
      *            &nbsp;<small>(right bracket)</small>.
      * @param jsonParserConfiguration the parser config object
-     * @throws JSONException
-     *             If there is a syntax error.
      */
-    public JSONArray(String source, JSONParserConfiguration jsonParserConfiguration) throws JSONException {
+    public JSONArray(String source, JSONParserConfiguration jsonParserConfiguration) {
         this(new JSONTokener(source, jsonParserConfiguration), jsonParserConfiguration);
     }
 
@@ -236,7 +230,7 @@ public class JSONArray implements Iterable<Object> {
      */
     JSONArray(Collection<?> collection, int recursionDepth, JSONParserConfiguration jsonParserConfiguration) {
         if (recursionDepth > jsonParserConfiguration.getMaxNestingDepth()) {
-          throw new JSONException("JSONArray has reached recursion depth limit of " + jsonParserConfiguration.getMaxNestingDepth());
+          throw new IllegalStateException("JSONArray has reached recursion depth limit of " + jsonParserConfiguration.getMaxNestingDepth());
         }
         if (collection == null) {
             this.myArrayList = new ArrayList<>();
@@ -283,15 +277,15 @@ public class JSONArray implements Iterable<Object> {
      *            Array. If the parameter passed is null, or not an array, an
      *            exception will be thrown.
      *
-     * @throws JSONException
+     * @throws IllegalArgumentException
      *            If not an array or if an array value is non-finite number.
      * @throws NullPointerException
      *            Thrown if the array parameter is null.
      */
-    public JSONArray(Object array) throws JSONException {
+    public JSONArray(Object array) {
         this();
         if (!array.getClass().isArray()) {
-            throw new JSONException(
+            throw new IllegalArgumentException(
                     "JSONArray initial value should be a string or collection or array.");
         }
         this.addAll(array, true, 0);
@@ -302,12 +296,12 @@ public class JSONArray implements Iterable<Object> {
      *
      * @param initialCapacity
      *            the initial capacity of the JSONArray.
-     * @throws JSONException
+     * @throws IllegalArgumentException
      *             If the initial capacity is negative.
      */
-    public JSONArray(int initialCapacity) throws JSONException {
+    public JSONArray(int initialCapacity) {
     	if (initialCapacity < 0) {
-            throw new JSONException(
+            throw new IllegalArgumentException(
                     "JSONArray initial capacity cannot be negative.");
     	}
     	this.myArrayList = new ArrayList<>(initialCapacity);
@@ -324,13 +318,13 @@ public class JSONArray implements Iterable<Object> {
      * @param index
      *            The index must be between 0 and length() - 1.
      * @return An object value.
-     * @throws JSONException
+     * @throws IllegalArgumentException
      *             If there is no value for the index.
      */
-    public Object get(int index) throws JSONException {
+    public Object get(int index) {
         Object object = this.opt(index);
         if (object == null) {
-            throw new JSONException("JSONArray[" + index + "] not found.");
+            throw new IllegalArgumentException("JSONArray[" + index + "] not found.");
         }
         return object;
     }
@@ -342,11 +336,11 @@ public class JSONArray implements Iterable<Object> {
      * @param index
      *            The index must be between 0 and length() - 1.
      * @return The truth.
-     * @throws JSONException
+     * @throws IllegalArgumentException
      *             If there is no value for the index or if the value is not
      *             convertible to boolean.
      */
-    public boolean getBoolean(int index) throws JSONException {
+    public boolean getBoolean(int index) {
         Object object = this.get(index);
         if (Boolean.FALSE.equals(object)
                 || (object instanceof String s && "false".equalsIgnoreCase(s))) {
@@ -364,11 +358,11 @@ public class JSONArray implements Iterable<Object> {
      * @param index
      *            The index must be between 0 and length() - 1.
      * @return The value.
-     * @throws JSONException
+     * @throws IllegalArgumentException
      *             If the key is not found or if the value cannot be converted
      *             to a number.
      */
-    public double getDouble(int index) throws JSONException {
+    public double getDouble(int index) {
         final Object object = this.get(index);
         if(object instanceof Number n) {
             return n.doubleValue();
@@ -386,11 +380,11 @@ public class JSONArray implements Iterable<Object> {
      * @param index
      *            The index must be between 0 and length() - 1.
      * @return The numeric value.
-     * @throws JSONException
+     * @throws IllegalArgumentException
      *             if the key is not found or if the value is not a Number
      *             object and cannot be converted to a number.
      */
-    public float getFloat(int index) throws JSONException {
+    public float getFloat(int index) {
         final Object object = this.get(index);
         if(object instanceof Number n) {
             return n.floatValue();
@@ -408,11 +402,11 @@ public class JSONArray implements Iterable<Object> {
      * @param index
      *            The index must be between 0 and length() - 1.
      * @return The numeric value.
-     * @throws JSONException
+     * @throws IllegalArgumentException
      *             if the key is not found or if the value is not a Number
      *             object and cannot be converted to a number.
      */
-    public Number getNumber(int index) throws JSONException {
+    public Number getNumber(int index) {
         Object object = this.get(index);
         try {
             if (object instanceof Number n) {
@@ -434,16 +428,13 @@ public class JSONArray implements Iterable<Object> {
      * @param index
      *            The index must be between 0 and length() - 1.
      * @return The enum value at the index location
-     * @throws JSONException
+     * @throws IllegalArgumentException
      *            if the key is not found or if the value cannot be converted
      *            to an enum.
      */
-    public <E extends Enum<E>> E getEnum(Class<E> clazz, int index) throws JSONException {
+    public <E extends Enum<E>> E getEnum(Class<E> clazz, int index) {
         E val = optEnum(clazz, index);
         if(val==null) {
-            // JSONException should really take a throwable argument.
-            // If it did, I would re-implement this with the Enum.valueOf
-            // method and place any thrown exception in the JSONException
             throw wrongValueFormatException(index, "enum of type "
                     + JSONObject.quote(clazz.getSimpleName()), opt(index), null);
         }
@@ -459,11 +450,11 @@ public class JSONArray implements Iterable<Object> {
      * @param index
      *            The index must be between 0 and length() - 1.
      * @return The value.
-     * @throws JSONException
+     * @throws IllegalArgumentException
      *             If the key is not found or if the value cannot be converted
      *             to a BigDecimal.
      */
-    public BigDecimal getBigDecimal (int index) throws JSONException {
+    public BigDecimal getBigDecimal (int index) {
         Object object = this.get(index);
         BigDecimal val = JSONObject.objectToBigDecimal(object, null);
         if(val == null) {
@@ -478,11 +469,11 @@ public class JSONArray implements Iterable<Object> {
      * @param index
      *            The index must be between 0 and length() - 1.
      * @return The value.
-     * @throws JSONException
+     * @throws IllegalArgumentException
      *             If the key is not found or if the value cannot be converted
      *             to a BigInteger.
      */
-    public BigInteger getBigInteger (int index) throws JSONException {
+    public BigInteger getBigInteger (int index) {
         Object object = this.get(index);
         BigInteger val = JSONObject.objectToBigInteger(object, null);
         if(val == null) {
@@ -497,10 +488,10 @@ public class JSONArray implements Iterable<Object> {
      * @param index
      *            The index must be between 0 and length() - 1.
      * @return The value.
-     * @throws JSONException
+     * @throws IllegalArgumentException
      *             If the key is not found or if the value is not a number.
      */
-    public int getInt(int index) throws JSONException {
+    public int getInt(int index) {
         final Object object = this.get(index);
         if(object instanceof Number n) {
             return n.intValue();
@@ -518,11 +509,11 @@ public class JSONArray implements Iterable<Object> {
      * @param index
      *            The index must be between 0 and length() - 1.
      * @return A JSONArray value.
-     * @throws JSONException
+     * @throws IllegalArgumentException
      *             If there is no value for the index. or if the value is not a
      *             JSONArray
      */
-    public JSONArray getJSONArray(int index) throws JSONException {
+    public JSONArray getJSONArray(int index) {
         Object object = this.get(index);
         if (object instanceof JSONArray ja) {
             return ja;
@@ -536,11 +527,11 @@ public class JSONArray implements Iterable<Object> {
      * @param index
      *            subscript
      * @return A JSONObject value.
-     * @throws JSONException
+     * @throws IllegalArgumentException
      *             If there is no value for the index or if the value is not a
      *             JSONObject
      */
-    public JSONObject getJSONObject(int index) throws JSONException {
+    public JSONObject getJSONObject(int index) {
         Object object = this.get(index);
         if (object instanceof JSONObject jo) {
             return jo;
@@ -554,11 +545,11 @@ public class JSONArray implements Iterable<Object> {
      * @param index
      *            The index must be between 0 and length() - 1.
      * @return The value.
-     * @throws JSONException
+     * @throws IllegalArgumentException
      *             If the key is not found or if the value cannot be converted
      *             to a number.
      */
-    public long getLong(int index) throws JSONException {
+    public long getLong(int index) {
         final Object object = this.get(index);
         if(object instanceof Number n) {
             return n.longValue();
@@ -576,10 +567,10 @@ public class JSONArray implements Iterable<Object> {
      * @param index
      *            The index must be between 0 and length() - 1.
      * @return A string value.
-     * @throws JSONException
+     * @throws IllegalArgumentException
      *             If there is no string value for the index.
      */
-    public String getString(int index) throws JSONException {
+    public String getString(int index) {
         Object object = this.get(index);
         if (object instanceof String s) {
             return s;
@@ -606,10 +597,10 @@ public class JSONArray implements Iterable<Object> {
      * @param separator
      *            A string that will be inserted between the elements.
      * @return a string.
-     * @throws JSONException
+     * @throws IllegalArgumentException
      *             If the array contains an invalid number.
      */
-    public String join(String separator) throws JSONException {
+    public String join(String separator) {
         int len = this.length();
         if (len == 0) {
             return "";
@@ -1204,7 +1195,7 @@ public class JSONArray implements Iterable<Object> {
      * @param value
      *            A Collection value.
      * @return this.
-     * @throws JSONException
+     * @throws IllegalArgumentException
      *            If the value is non-finite number.
      */
     public JSONArray put(Collection<?> value) {
@@ -1217,10 +1208,10 @@ public class JSONArray implements Iterable<Object> {
      * @param value
      *            A double value.
      * @return this.
-     * @throws JSONException
+     * @throws IllegalArgumentException
      *             if the value is not finite.
      */
-    public JSONArray put(double value) throws JSONException {
+    public JSONArray put(double value) {
         return this.put(Double.valueOf(value));
     }
     
@@ -1230,10 +1221,10 @@ public class JSONArray implements Iterable<Object> {
      * @param value
      *            A float value.
      * @return this.
-     * @throws JSONException
+     * @throws IllegalArgumentException
      *             if the value is not finite.
      */
-    public JSONArray put(float value) throws JSONException {
+    public JSONArray put(float value) {
         return this.put(Float.valueOf(value));
     }
 
@@ -1266,7 +1257,7 @@ public class JSONArray implements Iterable<Object> {
      * @param value
      *            A Map value.
      * @return this.
-     * @throws JSONException
+     * @throws IllegalArgumentException
      *            If a value in the map is non-finite number.
      * @throws NullPointerException
      *            If a key in the map is <code>null</code>
@@ -1283,7 +1274,7 @@ public class JSONArray implements Iterable<Object> {
      *            Integer, JSONArray, JSONObject, Long, or String, or the
      *            JSONObject.NULL object.
      * @return this.
-     * @throws JSONException
+     * @throws IllegalArgumentException
      *            If the value is non-finite number.
      */
     public JSONArray put(Object value) {
@@ -1302,10 +1293,10 @@ public class JSONArray implements Iterable<Object> {
      * @param value
      *            A boolean value.
      * @return this.
-     * @throws JSONException
+     * @throws IllegalArgumentException
      *             If the index is negative.
      */
-    public JSONArray put(int index, boolean value) throws JSONException {
+    public JSONArray put(int index, boolean value) {
         return this.put(index, value ? Boolean.TRUE : Boolean.FALSE);
     }
 
@@ -1318,10 +1309,10 @@ public class JSONArray implements Iterable<Object> {
      * @param value
      *            A Collection value.
      * @return this.
-     * @throws JSONException
+     * @throws IllegalArgumentException
      *             If the index is negative or if the value is non-finite.
      */
-    public JSONArray put(int index, Collection<?> value) throws JSONException {
+    public JSONArray put(int index, Collection<?> value) {
         return this.put(index, new JSONArray(value));
     }
 
@@ -1335,10 +1326,10 @@ public class JSONArray implements Iterable<Object> {
      * @param value
      *            A double value.
      * @return this.
-     * @throws JSONException
+     * @throws IllegalArgumentException
      *             If the index is negative or if the value is non-finite.
      */
-    public JSONArray put(int index, double value) throws JSONException {
+    public JSONArray put(int index, double value) {
         return this.put(index, Double.valueOf(value));
     }
 
@@ -1352,10 +1343,10 @@ public class JSONArray implements Iterable<Object> {
      * @param value
      *            A float value.
      * @return this.
-     * @throws JSONException
+     * @throws IllegalArgumentException
      *             If the index is negative or if the value is non-finite.
      */
-    public JSONArray put(int index, float value) throws JSONException {
+    public JSONArray put(int index, float value) {
         return this.put(index, Float.valueOf(value));
     }
 
@@ -1369,10 +1360,10 @@ public class JSONArray implements Iterable<Object> {
      * @param value
      *            An int value.
      * @return this.
-     * @throws JSONException
+     * @throws IllegalArgumentException
      *             If the index is negative.
      */
-    public JSONArray put(int index, int value) throws JSONException {
+    public JSONArray put(int index, int value) {
         return this.put(index, Integer.valueOf(value));
     }
 
@@ -1386,10 +1377,10 @@ public class JSONArray implements Iterable<Object> {
      * @param value
      *            A long value.
      * @return this.
-     * @throws JSONException
+     * @throws IllegalArgumentException
      *             If the index is negative.
      */
-    public JSONArray put(int index, long value) throws JSONException {
+    public JSONArray put(int index, long value) {
         return this.put(index, Long.valueOf(value));
     }
 
@@ -1403,13 +1394,13 @@ public class JSONArray implements Iterable<Object> {
      *            The Map value.
      * @return
      *             reference to self
-     * @throws JSONException
+     * @throws IllegalArgumentException
      *             If the index is negative or if the value is an invalid
      *             number.
      * @throws NullPointerException
      *             If a key in the map is <code>null</code>
      */
-    public JSONArray put(int index, Map<?, ?> value) throws JSONException {
+    public JSONArray put(int index, Map<?, ?> value) {
         this.put(index, new JSONObject(value, new JSONParserConfiguration()));
         return this;
     }
@@ -1425,11 +1416,11 @@ public class JSONArray implements Iterable<Object> {
      * @param jsonParserConfiguration
      *          Configuration object for the JSON parser
      * @return reference to self
-     * @throws JSONException
+     * @throws IllegalArgumentException
      *          If the index is negative or if the value is an invalid
      *          number.
      */
-    public JSONArray put(int index, Map<?, ?> value, JSONParserConfiguration jsonParserConfiguration) throws JSONException {
+    public JSONArray put(int index, Map<?, ?> value, JSONParserConfiguration jsonParserConfiguration) {
         this.put(index, new JSONObject(value, jsonParserConfiguration));
         return this;
     }
@@ -1446,13 +1437,13 @@ public class JSONArray implements Iterable<Object> {
      *            Boolean, Double, Integer, JSONArray, JSONObject, Long, or
      *            String, or the JSONObject.NULL object.
      * @return this.
-     * @throws JSONException
+     * @throws IllegalArgumentException
      *             If the index is negative or if the value is an invalid
      *             number.
      */
-    public JSONArray put(int index, Object value) throws JSONException {
+    public JSONArray put(int index, Object value) {
         if (index < 0) {
-            throw new JSONException("JSONArray[" + index + "] not found.");
+            throw new IllegalArgumentException("JSONArray[" + index + "] not found.");
         }
         if (index < this.length()) {
             JSONObject.testValidity(value);
@@ -1519,12 +1510,12 @@ public class JSONArray implements Iterable<Object> {
      *            exception will be thrown.
      * @return this. 
      *
-     * @throws JSONException
+     * @throws IllegalArgumentException
      *            If not an array, JSONArray, Iterable or if an value is non-finite number.
      * @throws NullPointerException
      *            Thrown if the array parameter is null.
      */
-    public JSONArray putAll(Object array) throws JSONException {
+    public JSONArray putAll(Object array) {
         this.addAll(array, false);
         return this;
     }
@@ -1614,10 +1605,10 @@ public class JSONArray implements Iterable<Object> {
      *            paired with the values.
      * @return A JSONObject, or null if there are no names or if this JSONArray
      *         has no values.
-     * @throws JSONException
+     * @throws IllegalArgumentException
      *             If any of the names are null.
      */
-    public JSONObject toJSONObject(JSONArray names) throws JSONException {
+    public JSONObject toJSONObject(JSONArray names) {
         if (names == null || names.isEmpty() || this.isEmpty()) {
             return null;
         }
@@ -1674,10 +1665,9 @@ public class JSONArray implements Iterable<Object> {
      *         object, beginning with <code>[</code>&nbsp;<small>(left
      *         bracket)</small> and ending with <code>]</code>
      *         &nbsp;<small>(right bracket)</small>.
-     * @throws JSONException if a called function fails
      */
     @SuppressWarnings("resource")
-    public String toString(int indentFactor) throws JSONException {
+    public String toString(int indentFactor) {
         // each value requires a comma, so multiply the count by 2
         // We don't want to oversize the initial capacity
         int initialSize = myArrayList.size() * 2;
@@ -1693,9 +1683,8 @@ public class JSONArray implements Iterable<Object> {
      *</b>
      * @param writer the writer object
      * @return The writer.
-     * @throws JSONException if a called function fails
      */
-    public Writer write(Writer writer) throws JSONException {
+    public Writer write(Writer writer) {
         return this.write(writer, 0, 0);
     }
 
@@ -1725,11 +1714,9 @@ public class JSONArray implements Iterable<Object> {
      * @param indent
      *            The indentation of the top level.
      * @return The writer.
-     * @throws JSONException if a called function fails or unable to write
      */
     @SuppressWarnings("resource")
-    public Writer write(Writer writer, int indentFactor, int indent)
-            throws JSONException {
+    public Writer write(Writer writer, int indentFactor, int indent) {
         try {
             boolean needsComma = false;
             int length = this.length();
@@ -1759,7 +1746,7 @@ public class JSONArray implements Iterable<Object> {
             writer.write(']');
             return writer;
         } catch (IOException e) {
-            throw new JSONException(e);
+            throw new UncheckedIOException(e);
         }
     }
 
@@ -1779,7 +1766,7 @@ public class JSONArray implements Iterable<Object> {
             JSONObject.writeValue(writer, this.myArrayList.get(i),
                     indentFactor, indent);
         } catch (Exception e) {
-            throw new JSONException("Unable to write JSONArray value at index: " + i, e);
+            throw new IllegalStateException("Unable to write JSONArray value at index: " + i, e);
         }
     }
 
@@ -1872,10 +1859,10 @@ public class JSONArray implements Iterable<Object> {
      * @param wrap
      *          {@code true} to call {@link JSONObject#wrap(Object)} for each item,
      *          {@code false} to add the items directly
-     * @throws JSONException
+     * @throws IllegalArgumentException
      *          If not an array or if an array value is non-finite number.
      */
-    private void addAll(Object array, boolean wrap) throws JSONException {
+    private void addAll(Object array, boolean wrap) {
       this.addAll(array, wrap, 0);
     }
 
@@ -1909,12 +1896,12 @@ public class JSONArray implements Iterable<Object> {
      *            Variable for tracking the count of nested object creations.
      * @param jsonParserConfiguration
      *            Variable to pass parser custom configuration for json parsing.
-     * @throws JSONException
+     * @throws IllegalArgumentException
      *            If not an array or if an array value is non-finite number.
      * @throws NullPointerException
      *            Thrown if the array parameter is null.
      */
-    private void addAll(Object array, boolean wrap, int recursionDepth, JSONParserConfiguration jsonParserConfiguration) throws JSONException {
+    private void addAll(Object array, boolean wrap, int recursionDepth, JSONParserConfiguration jsonParserConfiguration) {
         if (array.getClass().isArray()) {
             int length = Array.getLength(array);
             this.myArrayList.ensureCapacity(this.myArrayList.size() + length);
@@ -1937,35 +1924,35 @@ public class JSONArray implements Iterable<Object> {
         } else if (array instanceof Iterable<?> iter) {
             this.addAll(iter, wrap);
         } else {
-            throw new JSONException(
+            throw new IllegalArgumentException(
                     "JSONArray initial value should be a string or collection or array.");
         }
     }
     
     /**
-     * Create a new JSONException in a common format for incorrect conversions.
+     * Create a new IllegalArgumentException in a common format for incorrect conversions.
      * @param idx index of the item
      * @param valueType the type of value being coerced to
      * @param cause optional cause of the coercion failure
-     * @return JSONException that can be thrown.
+     * @return IllegalArgumentException that can be thrown.
      */
-    private static JSONException wrongValueFormatException(
+    private static IllegalArgumentException wrongValueFormatException(
             int idx,
             String valueType,
             Object value,
             Throwable cause) {
         if(value == null) {
-            return new JSONException(
+            return new IllegalArgumentException(
                     "JSONArray[" + idx + "] is not a " + valueType + " (null)."
                     , cause);
         }
         // don't try to toString collections or known object types that could be large.
         if(value instanceof Map || value instanceof Iterable || value instanceof JSONObject) {
-            return new JSONException(
+            return new IllegalArgumentException(
                     "JSONArray[" + idx + "] is not a " + valueType + " (" + value.getClass() + ")."
                     , cause);
         }
-        return new JSONException(
+        return new IllegalArgumentException(
                 "JSONArray[" + idx + "] is not a " + valueType + " (" + value.getClass() + " : " + value + ")."
                 , cause);
     }

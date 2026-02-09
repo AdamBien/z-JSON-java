@@ -22,7 +22,7 @@ public class JSONStringerTest {
 
     /**
      * Object with a null key.
-     * Expects a JSONException.
+     * Expects an IllegalArgumentException.
      */
     @Test
     public void nullKeyException() {
@@ -31,7 +31,7 @@ public class JSONStringerTest {
         try {
             jsonStringer.key(null);
             assertTrue("Expected an exception", false);
-        } catch (JSONException e) {
+        } catch (IllegalArgumentException e) {
             assertTrue("Expected an exception message",
                     "Null key.".
                     equals(e.getMessage()));
@@ -40,7 +40,7 @@ public class JSONStringerTest {
 
     /**
      * Add a key with no object.
-     * Expects a JSONException.
+     * Expects an IllegalStateException.
      */
     @Test
     public void outOfSequenceException() {
@@ -48,7 +48,7 @@ public class JSONStringerTest {
         try {
             jsonStringer.key("hi");
             assertTrue("Expected an exception", false);
-        } catch (JSONException e) {
+        } catch (IllegalStateException e) {
             assertTrue("Expected an exception message",
                     "Misplaced key.".
                     equals(e.getMessage()));
@@ -57,7 +57,7 @@ public class JSONStringerTest {
 
     /**
      * Missplace an array.
-     * Expects a JSONException
+     * Expects an IllegalStateException.
      */
     @Test
     public void missplacedArrayException() {
@@ -66,7 +66,7 @@ public class JSONStringerTest {
         try {
             jsonStringer.array();
             assertTrue("Expected an exception", false);
-        } catch (JSONException e) {
+        } catch (IllegalStateException e) {
             assertTrue("Expected an exception message",
                     "Misplaced array.".
                     equals(e.getMessage()));
@@ -74,8 +74,8 @@ public class JSONStringerTest {
     }
 
     /**
-     * Missplace an endErray.
-     * Expects a JSONException
+     * Missplace an endArray.
+     * Expects an IllegalStateException.
      */
     @Test
     public void missplacedEndArrayException() {
@@ -84,7 +84,7 @@ public class JSONStringerTest {
         try {
             jsonStringer.endArray();
             assertTrue("Expected an exception", false);
-        } catch (JSONException e) {
+        } catch (IllegalStateException e) {
             assertTrue("Expected an exception message",
                     "Misplaced endArray.".
                     equals(e.getMessage()));
@@ -93,7 +93,7 @@ public class JSONStringerTest {
 
     /**
      * Missplace an endObject.
-     * Expects a JSONException
+     * Expects an IllegalStateException.
      */
     @Test
     public void missplacedEndObjectException() {
@@ -102,7 +102,7 @@ public class JSONStringerTest {
         try {
             jsonStringer.endObject();
             assertTrue("Expected an exception", false);
-        } catch (JSONException e) {
+        } catch (IllegalStateException e) {
             assertTrue("Expected an exception message",
                     "Misplaced endObject.".
                     equals(e.getMessage()));
@@ -111,7 +111,7 @@ public class JSONStringerTest {
 
     /**
      * Missplace an object.
-     * Expects a JSONException.
+     * Expects an IllegalStateException.
      */
     @Test
     public void missplacedObjectException() {
@@ -120,7 +120,7 @@ public class JSONStringerTest {
         try {
             jsonStringer.object();
             assertTrue("Expected an exception", false);
-        } catch (JSONException e) {
+        } catch (IllegalStateException e) {
             assertTrue("Expected an exception message",
                     "Misplaced object.".
                     equals(e.getMessage()));
@@ -129,7 +129,7 @@ public class JSONStringerTest {
 
     /**
      * Exceeds implementation max nesting depth.
-     * Expects a JSONException
+     * Expects an IllegalStateException.
      */
     @Test
     public void exceedNestDepthException() {
@@ -215,7 +215,7 @@ public class JSONStringerTest {
             key("k").object().key("k").object().key("k").object().key("k").object().key("k").object().
             key("k").object().key("k").object().key("k").object().key("k").object().key("k").object();
             fail("Expected an exception message");
-        } catch (JSONException e) {
+        } catch (IllegalStateException e) {
             assertTrue("Expected an exception message",
                     "Nesting too deep.".
                     equals(e.getMessage()));

@@ -124,12 +124,10 @@ public class JSONTokener {
      * Back up one character. This provides a sort of lookahead capability,
      * so that you can test for a digit or letter before attempting to parse
      * the next number or identifier.
-     * @throws JSONException Thrown if trying to step back more than 1 step
-     *  or if already at the start of the string
      */
-    public void back() throws JSONException {
+    public void back() {
         if (this.usePrevious || this.index <= 0) {
-            throw new JSONException("Stepping back two steps is not supported");
+            throw new IllegalStateException("Stepping back two steps is not supported");
         }
         this.decrementIndexes();
         this.usePrevious = true;
@@ -182,17 +180,15 @@ public class JSONTokener {
      * Determine if the source string still contains characters that next()
      * can consume.
      * @return true if not yet at the end of the source.
-     * @throws JSONException thrown if there is an error stepping forward
-     *  or backward while checking for more data.
      */
-    public boolean more() throws JSONException {
+    public boolean more() {
         if(this.usePrevious) {
             return true;
         }
         try {
             this.reader.mark(1);
         } catch (IOException e) {
-            throw new JSONException("Unable to preserve stream position", e);
+            throw new UncheckedIOException("Unable to preserve stream position", e);
         }
         try {
             // -1 is EOF, but next() can not consume the null character '\0'
@@ -202,7 +198,7 @@ public class JSONTokener {
             }
             this.reader.reset();
         } catch (IOException e) {
-            throw new JSONException("Unable to read the next character from the stream", e);
+            throw new UncheckedIOException("Unable to read the next character from the stream", e);
         }
         return true;
     }
@@ -212,9 +208,8 @@ public class JSONTokener {
      * Get the next character in the source string.
      *
      * @return The next character, or 0 if past the end of the source string.
-     * @throws JSONException Thrown if there is an error reading the source string.
      */
-    public char next() throws JSONException {
+    public char next() {
         int c;
         if (this.usePrevious) {
             this.usePrevious = false;
@@ -223,7 +218,7 @@ public class JSONTokener {
             try {
                 c = this.reader.read();
             } catch (IOException exception) {
-                throw new JSONException(exception);
+                throw new UncheckedIOException(exception);
             }
         }
         if (c <= 0) { // End of stream
@@ -270,9 +265,8 @@ public class JSONTokener {
      * character.
      * @param c The character to match.
      * @return The character.
-     * @throws JSONException if the character does not match.
      */
-    public char next(char c) throws JSONException {
+    public char next(char c) {
         char n = this.next();
         if (n != c) {
             if(n > 0) {
@@ -290,11 +284,8 @@ public class JSONTokener {
      *
      * @param n     The number of characters to take.
      * @return      A string of n characters.
-     * @throws JSONException
-     *   Substring bounds error if there are not
-     *   n characters remaining in the source string.
      */
-    public String next(int n) throws JSONException {
+    public String next(int n) {
         if (n == 0) {
             return "";
         }
@@ -315,10 +306,9 @@ public class JSONTokener {
 
     /**
      * Get the next char in the string, skipping whitespace.
-     * @throws JSONException Thrown if there is an error reading the source string.
      * @return  A character, or 0 if there are no more characters.
      */
-    public char nextClean() throws JSONException {
+    public char nextClean() {
         for (;;) {
             char c = this.next();
             if (c == 0 || c > ' ') {
@@ -337,9 +327,8 @@ public class JSONTokener {
      *      <code>"</code>&nbsp;<small>(double quote)</small> or
      *      <code>'</code>&nbsp;<small>(single quote)</small>.
      * @return      A String.
-     * @throws JSONException Unterminated string.
      */
-    public String nextString(char quote) throws JSONException {
+    public String nextString(char quote) {
         char c;
         var sb = new StringBuilder();
         for (;;) {
@@ -384,10 +373,8 @@ public class JSONTokener {
      * end of line, whichever comes first.
      * @param  delimiter A delimiter character.
      * @return   A string.
-     * @throws JSONException Thrown if there is an error while searching
-     *  for the delimiter
      */
-    public String nextTo(char delimiter) throws JSONException {
+    public String nextTo(char delimiter) {
         var sb = new StringBuilder();
         for (;;) {
             char c = this.next();
@@ -407,10 +394,8 @@ public class JSONTokener {
      * characters or the end of line, whichever comes first.
      * @param delimiters A set of delimiter characters.
      * @return A string, trimmed.
-     * @throws JSONException Thrown if there is an error while searching
-     *  for the delimiter
      */
-    public String nextTo(String delimiters) throws JSONException {
+    public String nextTo(String delimiters) {
         char c;
         var sb = new StringBuilder();
         for (;;) {
@@ -430,11 +415,10 @@ public class JSONTokener {
     /**
      * Get the next value. The value can be a Boolean, Double, Integer,
      * JSONArray, JSONObject, Long, or String, or the JSONObject.NULL object.
-     * @throws JSONException If syntax error.
      *
      * @return An object.
      */
-    public Object nextValue() throws JSONException {
+    public Object nextValue() {
         char c = this.nextClean();
         switch (c) {
             case '{' -> {
@@ -442,7 +426,7 @@ public class JSONTokener {
                 try {
                     return new JSONObject(this, jsonParserConfiguration);
                 } catch (StackOverflowError e) {
-                    throw new JSONException("JSON Array or Object depth too large to process.", e);
+                    throw new IllegalStateException("JSON Array or Object depth too large to process.", e);
                 }
             }
             case '[' -> {
@@ -450,7 +434,7 @@ public class JSONTokener {
                 try {
                     return new JSONArray(this, jsonParserConfiguration);
                 } catch (StackOverflowError e) {
-                    throw new JSONException("JSON Array or Object depth too large to process.", e);
+                    throw new IllegalStateException("JSON Array or Object depth too large to process.", e);
                 }
             }
             default -> {
@@ -530,10 +514,8 @@ public class JSONTokener {
      * @param to A character to skip to.
      * @return The requested character, or zero if the requested character
      * is not found.
-     * @throws JSONException Thrown if there is an error while searching
-     *  for the to character
      */
-    public char skipTo(char to) throws JSONException {
+    public char skipTo(char to) {
         char c;
         try {
             long startIndex = this.index;
@@ -555,31 +537,31 @@ public class JSONTokener {
             } while (c != to);
             this.reader.mark(1);
         } catch (IOException exception) {
-            throw new JSONException(exception);
+            throw new UncheckedIOException(exception);
         }
         this.back();
         return c;
     }
 
     /**
-     * Make a JSONException to signal a syntax error.
+     * Make an IllegalArgumentException to signal a syntax error.
      *
      * @param message The error message.
-     * @return  A JSONException object, suitable for throwing
+     * @return  An IllegalArgumentException object, suitable for throwing
      */
-    public JSONException syntaxError(String message) {
-        return new JSONException(message + this.toString());
+    public IllegalArgumentException syntaxError(String message) {
+        return new IllegalArgumentException(message + this.toString());
     }
 
     /**
-     * Make a JSONException to signal a syntax error.
+     * Make an IllegalArgumentException to signal a syntax error.
      *
      * @param message The error message.
      * @param causedBy The throwable that caused the error.
-     * @return  A JSONException object, suitable for throwing
+     * @return  An IllegalArgumentException object, suitable for throwing
      */
-    public JSONException syntaxError(String message, Throwable causedBy) {
-        return new JSONException(message + this.toString(), causedBy);
+    public IllegalArgumentException syntaxError(String message, Throwable causedBy) {
+        return new IllegalArgumentException(message + this.toString(), causedBy);
     }
 
     /**

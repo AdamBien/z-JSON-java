@@ -6,6 +6,7 @@ Public Domain.
 
 import java.io.Closeable;
 import java.io.IOException;
+import java.io.UncheckedIOException;
 import java.io.Writer;
 import java.lang.reflect.Field;
 import java.lang.reflect.InvocationTargetException;
@@ -191,11 +192,11 @@ public class JSONObject {
      *
      * @param x
      *            A JSONTokener object containing the source string.
-     * @throws JSONException
+     * @throws IllegalArgumentException
      *             If there is a syntax error in the source string or a
      *             duplicated key.
      */
-    public JSONObject(JSONTokener x) throws JSONException {
+    public JSONObject(JSONTokener x) {
         this(x, x.getJsonParserConfiguration());
     }
 
@@ -206,11 +207,11 @@ public class JSONObject {
      *            A JSONTokener object containing the source string.
      * @param jsonParserConfiguration
      *            Variable to pass parser custom configuration for json parsing.
-     * @throws JSONException
+     * @throws IllegalArgumentException
      *             If there is a syntax error in the source string or a
      *             duplicated key.
      */
-    public JSONObject(JSONTokener x, JSONParserConfiguration jsonParserConfiguration) throws JSONException {
+    public JSONObject(JSONTokener x, JSONParserConfiguration jsonParserConfiguration) {
         this();
         boolean isInitial = x.getPrevious() == 0;
 
@@ -351,7 +352,7 @@ public class JSONObject {
      * @param m
      *            A map object that can be used to initialize the contents of
      *            the JSONObject.
-     * @throws JSONException
+     * @throws IllegalArgumentException
      *            If a value in the map is non-finite number.
      * @throws NullPointerException
      *            If a key in the map is <code>null</code>
@@ -378,7 +379,7 @@ public class JSONObject {
      */
     private JSONObject(Map<?, ?> m, int recursionDepth, JSONParserConfiguration jsonParserConfiguration) {
         if (recursionDepth > jsonParserConfiguration.getMaxNestingDepth()) {
-          throw new JSONException("JSONObject has reached recursion depth limit of " + jsonParserConfiguration.getMaxNestingDepth());
+          throw new IllegalStateException("JSONObject has reached recursion depth limit of " + jsonParserConfiguration.getMaxNestingDepth());
         }
         if (m == null) {
             this.map = new HashMap<>();
@@ -420,7 +421,7 @@ public class JSONObject {
      * @param bean
      *            An object that has getter methods that should be used to make
      *            a JSONObject.
-     * @throws JSONException
+     * @throws IllegalArgumentException
      *            If a getter returned a non-finite number.
      */
     public JSONObject(Object bean) {
@@ -473,11 +474,11 @@ public class JSONObject {
      *            A string beginning with <code>{</code>&nbsp;<small>(left
      *            brace)</small> and ending with <code>}</code>
      *            &nbsp;<small>(right brace)</small>.
-     * @exception JSONException
+     * @exception IllegalArgumentException
      *                If there is a syntax error in the source string or a
      *                duplicated key.
      */
-    public JSONObject(String source) throws JSONException {
+    public JSONObject(String source) {
         this(source, new JSONParserConfiguration());
     }
 
@@ -491,11 +492,11 @@ public class JSONObject {
      *            &nbsp;<small>(right brace)</small>.
      * @param jsonParserConfiguration
      *            Variable to pass parser custom configuration for json parsing.
-     * @exception JSONException
+     * @exception IllegalArgumentException
      *                If there is a syntax error in the source string or a
      *                duplicated key.
      */
-    public JSONObject(String source, JSONParserConfiguration jsonParserConfiguration) throws JSONException {
+    public JSONObject(String source, JSONParserConfiguration jsonParserConfiguration) {
         this(new JSONTokener(source, jsonParserConfiguration), jsonParserConfiguration);
     }
 
@@ -506,10 +507,10 @@ public class JSONObject {
      *            The ResourceBundle base name.
      * @param locale
      *            The Locale to load the ResourceBundle for.
-     * @throws JSONException
-     *             If any JSONExceptions are detected.
+     * @throws IllegalArgumentException
+     *             If any exceptions are detected.
      */
-    public JSONObject(String baseName, Locale locale) throws JSONException {
+    public JSONObject(String baseName, Locale locale) {
         this();
         ResourceBundle bundle = ResourceBundle.getBundle(baseName, locale,
                 Thread.currentThread().getContextClassLoader());
@@ -569,12 +570,12 @@ public class JSONObject {
      * @param value
      *            An object to be accumulated under the key.
      * @return this.
-     * @throws JSONException
+     * @throws IllegalArgumentException
      *            If the value is non-finite number.
      * @throws NullPointerException
      *            If the key is <code>null</code>.
      */
-    public JSONObject accumulate(String key, Object value) throws JSONException {
+    public JSONObject accumulate(String key, Object value) {
         testValidity(value);
         Object object = this.opt(key);
         if (object == null) {
@@ -600,13 +601,13 @@ public class JSONObject {
      * @param value
      *            An object to be accumulated under the key.
      * @return this.
-     * @throws JSONException
+     * @throws IllegalArgumentException
      *            If the value is non-finite number or if the current value associated with
      *             the key is not a JSONArray.
      * @throws NullPointerException
      *            If the key is <code>null</code>.
      */
-    public JSONObject append(String key, Object value) throws JSONException {
+    public JSONObject append(String key, Object value) {
         testValidity(value);
         Object object = this.opt(key);
         if (object == null) {
@@ -653,16 +654,16 @@ public class JSONObject {
      * @param key
      *            A key string.
      * @return The object associated with the key.
-     * @throws JSONException
+     * @throws IllegalArgumentException
      *             if the key is not found.
      */
-    public Object get(String key) throws JSONException {
+    public Object get(String key) {
         if (key == null) {
-            throw new JSONException("Null key.");
+            throw new IllegalArgumentException("Null key.");
         }
         Object object = this.opt(key);
         if (object == null) {
-            throw new JSONException("JSONObject[" + quote(key) + "] not found.");
+            throw new IllegalArgumentException("JSONObject[" + quote(key) + "] not found.");
         }
         return object;
     }
@@ -677,16 +678,16 @@ public class JSONObject {
      * @param key
      *           A key string.
      * @return The enum value associated with the key
-     * @throws JSONException
+     * @throws IllegalArgumentException
      *             if the key is not found or if the value cannot be converted
      *             to an enum.
      */
-    public <E extends Enum<E>> E getEnum(Class<E> clazz, String key) throws JSONException {
+    public <E extends Enum<E>> E getEnum(Class<E> clazz, String key) {
         E val = optEnum(clazz, key);
         if(val==null) {
-            // JSONException should really take a throwable argument.
+            // IllegalArgumentException should really take a throwable argument.
             // If it did, I would re-implement this with the Enum.valueOf
-            // method and place any thrown exception in the JSONException
+            // method and place any thrown exception in the IllegalArgumentException
             throw wrongValueFormatException(key, "enum of type " + quote(clazz.getSimpleName()), opt(key), null);
         }
         return val;
@@ -698,11 +699,11 @@ public class JSONObject {
      * @param key
      *            A key string.
      * @return The truth.
-     * @throws JSONException
+     * @throws IllegalArgumentException
      *             if the value is not a Boolean or the String "true" or
      *             "false".
      */
-    public boolean getBoolean(String key) throws JSONException {
+    public boolean getBoolean(String key) {
         Object object = this.get(key);
         if (Boolean.FALSE.equals(object)
                 || (object instanceof String s && "false".equalsIgnoreCase(s))) {
@@ -720,11 +721,11 @@ public class JSONObject {
      * @param key
      *            A key string.
      * @return The numeric value.
-     * @throws JSONException
+     * @throws IllegalArgumentException
      *             if the key is not found or if the value cannot
      *             be converted to BigInteger.
      */
-    public BigInteger getBigInteger(String key) throws JSONException {
+    public BigInteger getBigInteger(String key) {
         Object object = this.get(key);
         BigInteger ret = objectToBigInteger(object, null);
         if (ret != null) {
@@ -742,11 +743,11 @@ public class JSONObject {
      * @param key
      *            A key string.
      * @return The numeric value.
-     * @throws JSONException
+     * @throws IllegalArgumentException
      *             if the key is not found or if the value
      *             cannot be converted to BigDecimal.
      */
-    public BigDecimal getBigDecimal(String key) throws JSONException {
+    public BigDecimal getBigDecimal(String key) {
         Object object = this.get(key);
         BigDecimal ret = objectToBigDecimal(object, null);
         if (ret != null) {
@@ -761,11 +762,11 @@ public class JSONObject {
      * @param key
      *            A key string.
      * @return The numeric value.
-     * @throws JSONException
+     * @throws IllegalArgumentException
      *             if the key is not found or if the value is not a Number
      *             object and cannot be converted to a number.
      */
-    public double getDouble(String key) throws JSONException {
+    public double getDouble(String key) {
         final Object object = this.get(key);
         if(object instanceof Number n) {
             return n.doubleValue();
@@ -783,11 +784,11 @@ public class JSONObject {
      * @param key
      *            A key string.
      * @return The numeric value.
-     * @throws JSONException
+     * @throws IllegalArgumentException
      *             if the key is not found or if the value is not a Number
      *             object and cannot be converted to a number.
      */
-    public float getFloat(String key) throws JSONException {
+    public float getFloat(String key) {
         final Object object = this.get(key);
         if(object instanceof Number n) {
             return n.floatValue();
@@ -805,11 +806,11 @@ public class JSONObject {
      * @param key
      *            A key string.
      * @return The numeric value.
-     * @throws JSONException
+     * @throws IllegalArgumentException
      *             if the key is not found or if the value is not a Number
      *             object and cannot be converted to a number.
      */
-    public Number getNumber(String key) throws JSONException {
+    public Number getNumber(String key) {
         Object object = this.get(key);
         try {
             if (object instanceof Number n) {
@@ -827,11 +828,11 @@ public class JSONObject {
      * @param key
      *            A key string.
      * @return The integer value.
-     * @throws JSONException
+     * @throws IllegalArgumentException
      *             if the key is not found or if the value cannot be converted
      *             to an integer.
      */
-    public int getInt(String key) throws JSONException {
+    public int getInt(String key) {
         final Object object = this.get(key);
         if(object instanceof Number n) {
             return n.intValue();
@@ -849,10 +850,10 @@ public class JSONObject {
      * @param key
      *            A key string.
      * @return A JSONArray which is the value.
-     * @throws JSONException
+     * @throws IllegalArgumentException
      *             if the key is not found or if the value is not a JSONArray.
      */
-    public JSONArray getJSONArray(String key) throws JSONException {
+    public JSONArray getJSONArray(String key) {
         Object object = this.get(key);
         if (object instanceof JSONArray ja) {
             return ja;
@@ -866,10 +867,10 @@ public class JSONObject {
      * @param key
      *            A key string.
      * @return A JSONObject which is the value.
-     * @throws JSONException
+     * @throws IllegalArgumentException
      *             if the key is not found or if the value is not a JSONObject.
      */
-    public JSONObject getJSONObject(String key) throws JSONException {
+    public JSONObject getJSONObject(String key) {
         Object object = this.get(key);
         if (object instanceof JSONObject jo) {
             return jo;
@@ -883,11 +884,11 @@ public class JSONObject {
      * @param key
      *            A key string.
      * @return The long value.
-     * @throws JSONException
+     * @throws IllegalArgumentException
      *             if the key is not found or if the value cannot be converted
      *             to a long.
      */
-    public long getLong(String key) throws JSONException {
+    public long getLong(String key) {
         final Object object = this.get(key);
         if(object instanceof Number n) {
             return n.longValue();
@@ -943,10 +944,10 @@ public class JSONObject {
      * @param key
      *            A key string.
      * @return A string which is the value.
-     * @throws JSONException
+     * @throws IllegalArgumentException
      *             if there is no string value for the key.
      */
-    public String getString(String key) throws JSONException {
+    public String getString(String key) {
         Object object = this.get(key);
         if (object instanceof String s) {
             return s;
@@ -976,11 +977,11 @@ public class JSONObject {
      * @param key
      *            A key string.
      * @return this.
-     * @throws JSONException
+     * @throws IllegalStateException
      *             If there is already a property with this name that is not an
      *             Integer, Long, Double, or Float.
      */
-    public JSONObject increment(String key) throws JSONException {
+    public JSONObject increment(String key) {
         Object value = this.opt(key);
         if (value == null) {
             this.put(key, 1);
@@ -997,7 +998,7 @@ public class JSONObject {
         } else if (value instanceof BigDecimal bd) {
             this.put(key, bd.add(BigDecimal.ONE));
         } else {
-            throw new JSONException("Unable to increment [" + quote(key) + "].");
+            throw new IllegalStateException("Unable to increment [" + quote(key) + "].");
         }
         return this;
     }
@@ -1101,12 +1102,12 @@ public class JSONObject {
      * @param number
      *            A Number
      * @return A String.
-     * @throws JSONException
+     * @throws IllegalArgumentException
      *             If n is a non-finite number.
      */
-    public static String numberToString(Number number) throws JSONException {
+    public static String numberToString(Number number) {
         if (number == null) {
-            throw new JSONException("Null pointer");
+            throw new IllegalArgumentException("Null pointer");
         }
         testValidity(number);
 
@@ -1783,7 +1784,7 @@ public class JSONObject {
      *
      * @param bean
      *            the bean
-     * @throws JSONException
+     * @throws IllegalArgumentException
      *            If a getter returned a non-finite number.
      */
     private void populateMap(Object bean, JSONParserConfiguration jsonParserConfiguration) {
@@ -1845,8 +1846,6 @@ public class JSONObject {
                 closeClosable(result);
             }
         } catch (IllegalAccessException ignore) {
-            // ignore exception
-        } catch (IllegalArgumentException ignore) {
             // ignore exception
         } catch (InvocationTargetException ignore) {
             // ignore exception
@@ -1987,12 +1986,12 @@ public class JSONObject {
      * @param value
      *            A boolean which is the value.
      * @return this.
-     * @throws JSONException
+     * @throws IllegalArgumentException
      *            If the value is non-finite number.
      * @throws NullPointerException
      *            If the key is <code>null</code>.
      */
-    public JSONObject put(String key, boolean value) throws JSONException {
+    public JSONObject put(String key, boolean value) {
         return this.put(key, value ? Boolean.TRUE : Boolean.FALSE);
     }
 
@@ -2005,12 +2004,12 @@ public class JSONObject {
      * @param value
      *            A Collection value.
      * @return this.
-     * @throws JSONException
+     * @throws IllegalArgumentException
      *            If the value is non-finite number.
      * @throws NullPointerException
      *            If the key is <code>null</code>.
      */
-    public JSONObject put(String key, Collection<?> value) throws JSONException {
+    public JSONObject put(String key, Collection<?> value) {
         return this.put(key, new JSONArray(value));
     }
 
@@ -2022,12 +2021,12 @@ public class JSONObject {
      * @param value
      *            A double which is the value.
      * @return this.
-     * @throws JSONException
+     * @throws IllegalArgumentException
      *            If the value is non-finite number.
      * @throws NullPointerException
      *            If the key is <code>null</code>.
      */
-    public JSONObject put(String key, double value) throws JSONException {
+    public JSONObject put(String key, double value) {
         return this.put(key, Double.valueOf(value));
     }
 
@@ -2039,12 +2038,12 @@ public class JSONObject {
      * @param value
      *            A float which is the value.
      * @return this.
-     * @throws JSONException
+     * @throws IllegalArgumentException
      *            If the value is non-finite number.
      * @throws NullPointerException
      *            If the key is <code>null</code>.
      */
-    public JSONObject put(String key, float value) throws JSONException {
+    public JSONObject put(String key, float value) {
         return this.put(key, Float.valueOf(value));
     }
 
@@ -2056,12 +2055,12 @@ public class JSONObject {
      * @param value
      *            An int which is the value.
      * @return this.
-     * @throws JSONException
+     * @throws IllegalArgumentException
      *            If the value is non-finite number.
      * @throws NullPointerException
      *            If the key is <code>null</code>.
      */
-    public JSONObject put(String key, int value) throws JSONException {
+    public JSONObject put(String key, int value) {
         return this.put(key, Integer.valueOf(value));
     }
 
@@ -2073,12 +2072,12 @@ public class JSONObject {
      * @param value
      *            A long which is the value.
      * @return this.
-     * @throws JSONException
+     * @throws IllegalArgumentException
      *            If the value is non-finite number.
      * @throws NullPointerException
      *            If the key is <code>null</code>.
      */
-    public JSONObject put(String key, long value) throws JSONException {
+    public JSONObject put(String key, long value) {
         return this.put(key, Long.valueOf(value));
     }
 
@@ -2091,12 +2090,12 @@ public class JSONObject {
      * @param value
      *            A Map value.
      * @return this.
-     * @throws JSONException
+     * @throws IllegalArgumentException
      *            If the value is non-finite number.
      * @throws NullPointerException
      *            If the key is <code>null</code>.
      */
-    public JSONObject put(String key, Map<?, ?> value) throws JSONException {
+    public JSONObject put(String key, Map<?, ?> value) {
         return this.put(key, new JSONObject(value));
     }
 
@@ -2111,12 +2110,12 @@ public class JSONObject {
      *            types: Boolean, Double, Integer, JSONArray, JSONObject, Long,
      *            String, or the JSONObject.NULL object.
      * @return this.
-     * @throws JSONException
+     * @throws IllegalArgumentException
      *            If the value is non-finite number.
      * @throws NullPointerException
      *            If the key is <code>null</code>.
      */
-    public JSONObject put(String key, Object value) throws JSONException {
+    public JSONObject put(String key, Object value) {
         if (key == null) {
             throw new NullPointerException("Null key.");
         }
@@ -2139,13 +2138,13 @@ public class JSONObject {
      * @param value
      *            value to insert
      * @return this.
-     * @throws JSONException
+     * @throws IllegalArgumentException
      *             if the key is a duplicate
      */
-    public JSONObject putOnce(String key, Object value) throws JSONException {
+    public JSONObject putOnce(String key, Object value) {
         if (key != null && value != null) {
             if (this.opt(key) != null) {
-                throw new JSONException("Duplicate key \"" + key + "\"");
+                throw new IllegalArgumentException("Duplicate key \"" + key + "\"");
             }
             return this.put(key, value);
         }
@@ -2163,10 +2162,10 @@ public class JSONObject {
      *            types: Boolean, Double, Integer, JSONArray, JSONObject, Long,
      *            String, or the JSONObject.NULL object.
      * @return this.
-     * @throws JSONException
+     * @throws IllegalArgumentException
      *             If the value is a non-finite number.
      */
-    public JSONObject putOpt(String key, Object value) throws JSONException {
+    public JSONObject putOpt(String key, Object value) {
         if (key != null && value != null) {
             return this.put(key, value);
         }
@@ -2449,7 +2448,7 @@ public class JSONObject {
      * @param val value to convert
      * @return Number representation of the value.
      * @throws NumberFormatException thrown if the value is not a valid number. A public
-     *      caller should catch this and wrap it in a {@link JSONException} if applicable.
+     *      caller should catch this and wrap it in a {@link IllegalArgumentException} if applicable.
      */
     protected static Number stringToNumber(final String val) throws NumberFormatException {
         char initial = val.charAt(0);
@@ -2536,12 +2535,12 @@ public class JSONObject {
      *
      * @param o
      *            The object to test.
-     * @throws JSONException
+     * @throws IllegalArgumentException
      *             If o is a non-finite number.
      */
-    public static void testValidity(Object o) throws JSONException {
+    public static void testValidity(Object o) {
         if (o instanceof Number n && !numberIsFinite(n)) {
-            throw new JSONException("JSON does not allow non-finite numbers.");
+            throw new IllegalArgumentException("JSON does not allow non-finite numbers.");
         }
     }
 
@@ -2553,10 +2552,10 @@ public class JSONObject {
      *            A JSONArray containing a list of key strings. This determines
      *            the sequence of the values in the result.
      * @return A JSONArray of values.
-     * @throws JSONException
+     * @throws IllegalArgumentException
      *             If any of the values are non-finite numbers.
      */
-    public JSONArray toJSONArray(JSONArray names) throws JSONException {
+    public JSONArray toJSONArray(JSONArray names) {
         if (names == null || names.isEmpty()) {
             return null;
         }
@@ -2612,11 +2611,11 @@ public class JSONObject {
      *         of the object, beginning with <code>{</code>&nbsp;<small>(left
      *         brace)</small> and ending with <code>}</code>&nbsp;<small>(right
      *         brace)</small>.
-     * @throws JSONException
+     * @throws IllegalArgumentException
      *             If the object contains an invalid number.
      */
     @SuppressWarnings("resource")
-    public String toString(int indentFactor) throws JSONException {
+    public String toString(int indentFactor) {
         // 6 characters are the minimum to serialise a key value pair e.g.: "k":1,
         // and we don't want to oversize the initial capacity
         int initialSize = map.size() * 6;
@@ -2645,10 +2644,10 @@ public class JSONObject {
      *         object, beginning with <code>{</code>&nbsp;<small>(left
      *         brace)</small> and ending with <code>}</code>&nbsp;<small>(right
      *         brace)</small>.
-     * @throws JSONException
+     * @throws IllegalArgumentException
      *             If the value is or contains an invalid number.
      */
-    public static String valueToString(Object value) throws JSONException {
+    public static String valueToString(Object value) {
     	// moves the implementation to JSONWriter as:
     	// 1. It makes more sense to be part of the writer class
     	// 2. For Android support this method is not available. By implementing it in the Writer
@@ -2734,7 +2733,7 @@ public class JSONObject {
             }
             return new JSONObject(object);
         }
-        catch (JSONException exception) {
+        catch (RuntimeException exception) {
             throw exception;
         } catch (Exception exception) {
             return null;
@@ -2749,15 +2748,15 @@ public class JSONObject {
      * </b>
      * @param writer the writer object
      * @return The writer.
-     * @throws JSONException if a called function has an error
+     * @throws IllegalStateException if a called function has an error
      */
-    public Writer write(Writer writer) throws JSONException {
+    public Writer write(Writer writer) {
         return this.write(writer, 0, 0);
     }
 
     @SuppressWarnings("resource")
     static final Writer writeValue(Writer writer, Object value,
-            int indentFactor, int indent) throws JSONException, IOException {
+            int indentFactor, int indent) throws IOException {
         if (value == null || value.equals(null)) {
             writer.write("null");
         } else if (value instanceof JSONString) {
@@ -2802,7 +2801,7 @@ public class JSONObject {
         try {
             o = ((JSONString) value).toJSONString();
         } catch (Exception e) {
-            throw new JSONException(e);
+            throw new IllegalStateException(e);
         }
         writer.write(o != null ? o.toString() : quote(value.toString()));
     }
@@ -2855,12 +2854,11 @@ public class JSONObject {
      * @param indent
      *            The indentation of the top level.
      * @return The writer.
-     * @throws JSONException if a called function has an error or a write error
+     * @throws UncheckedIOException if a called function has an error or a write error
      * occurs
      */
     @SuppressWarnings("resource")
-    public Writer write(Writer writer, int indentFactor, int indent)
-            throws JSONException {
+    public Writer write(Writer writer, int indentFactor, int indent) {
         try {
             boolean needsComma = false;
             final int length = this.length();
@@ -2882,7 +2880,7 @@ public class JSONObject {
             writer.write('}');
             return writer;
         } catch (IOException exception) {
-            throw new JSONException(exception);
+            throw new UncheckedIOException(exception);
         }
     }
 
@@ -2936,7 +2934,7 @@ public class JSONObject {
      *            Contains the value being written
      * @param key
      *            Identifies the value
-     * @throws JSONException if a called function has an error or a write error
+     * @throws IllegalStateException if a called function has an error or a write error
      * occurs
 
      */
@@ -2944,7 +2942,7 @@ public class JSONObject {
         try{
             writeValue(writer, entry.getValue(), indentFactor, indent);
         } catch (Exception e) {
-            throw new JSONException("Unable to write JSONObject value for key: " + key, e);
+            throw new IllegalStateException("Unable to write JSONObject value for key: " + key, e);
         }
     }
 
@@ -2976,41 +2974,41 @@ public class JSONObject {
     }
 
     /**
-     * Create a new JSONException in a common format for incorrect conversions.
+     * Create a new IllegalArgumentException in a common format for incorrect conversions.
      * @param key name of the key
      * @param valueType the type of value being coerced to
      * @param cause optional cause of the coercion failure
-     * @return JSONException that can be thrown.
+     * @return IllegalArgumentException that can be thrown.
      */
-    private static JSONException wrongValueFormatException(
+    private static IllegalArgumentException wrongValueFormatException(
             String key,
             String valueType,
             Object value,
             Throwable cause) {
         if(value == null) {
 
-            return new JSONException(
+            return new IllegalArgumentException(
                     "JSONObject[" + quote(key) + "] is not a " + valueType + " (null)."
                     , cause);
         }
         // don't try to toString collections or known object types that could be large.
         if(value instanceof Map || value instanceof Iterable || value instanceof JSONObject) {
-            return new JSONException(
+            return new IllegalArgumentException(
                     "JSONObject[" + quote(key) + "] is not a " + valueType + " (" + value.getClass() + ")."
                     , cause);
         }
-        return new JSONException(
+        return new IllegalArgumentException(
                 "JSONObject[" + quote(key) + "] is not a " + valueType + " (" + value.getClass() + " : " + value + ")."
                 , cause);
     }
 
     /**
-     * Create a new JSONException in a common format for recursive object definition.
+     * Create a new IllegalStateException in a common format for recursive object definition.
      * @param key name of the key
-     * @return JSONException that can be thrown.
+     * @return IllegalStateException that can be thrown.
      */
-    private static JSONException recursivelyDefinedObjectException(String key) {
-        return new JSONException(
+    private static IllegalStateException recursivelyDefinedObjectException(String key) {
+        return new IllegalStateException(
             "JavaBean object contains recursively defined member variable of key " + quote(key)
         );
     }
@@ -3106,16 +3104,16 @@ public class JSONObject {
             }
             return obj;
         } catch (NoSuchMethodException e) {
-            throw new JSONException("No no-arg constructor for class: " + clazz.getName(), e);
+            throw new IllegalStateException("No no-arg constructor for class: " + clazz.getName(), e);
         } catch (Exception e) {
-            throw new JSONException("Failed to instantiate or set field for class: " + clazz.getName(), e);
+            throw new IllegalStateException("Failed to instantiate or set field for class: " + clazz.getName(), e);
         }
     }
 
     /**
      * Recursively converts a value to the target Type, handling nested generics for Collections and Maps.
      */
-    private Object convertValue(Object value, Type targetType) throws JSONException {
+    private Object convertValue(Object value, Type targetType) {
         if (value == null) {
             return null;
         }
@@ -3178,7 +3176,7 @@ public class JSONObject {
      * Converts a JSONObject to a Map with the specified generic key and value Types.
      * Supports nested types via recursive convertValue.
      */
-    private Map<?, ?> convertToMap(JSONObject jsonMap, Type keyType, Type valueType, Class<?> mapType) throws JSONException {
+    private Map<?, ?> convertToMap(JSONObject jsonMap, Type keyType, Type valueType, Class<?> mapType) {
         try {
             @SuppressWarnings("unchecked")
             Map<Object, Object> createdMap = new HashMap();
@@ -3194,21 +3192,21 @@ public class JSONObject {
             }
             return createdMap;
         } catch (Exception e) {
-            throw new JSONException("Failed to convert JSONObject to Map: " + mapType.getName(), e);
+            throw new IllegalStateException("Failed to convert JSONObject to Map: " + mapType.getName(), e);
         }
     }
 
     /**
      * Converts a String to an Enum value.
      */
-    private <E> E stringToEnum(Class<?> enumClass, String value) throws JSONException {
+    private <E> E stringToEnum(Class<?> enumClass, String value) {
         try {
             @SuppressWarnings("unchecked")
             Class<E> enumType = (Class<E>) enumClass;
             Method valueOfMethod = enumType.getMethod("valueOf", String.class);
             return (E) valueOfMethod.invoke(null, value);
         } catch (Exception e) {
-            throw new JSONException("Failed to convert string to enum: " + value + " for " + enumClass.getName(), e);
+            throw new IllegalStateException("Failed to convert string to enum: " + value + " for " + enumClass.getName(), e);
         }
     }
 
@@ -3217,7 +3215,7 @@ public class JSONObject {
      * Uses recursive convertValue for elements.
      */
     @SuppressWarnings("unchecked")
-    private <T> Collection<T> fromJsonArray(JSONArray jsonArray, Class<?> collectionType, Type elementType) throws JSONException {
+    private <T> Collection<T> fromJsonArray(JSONArray jsonArray, Class<?> collectionType, Type elementType) {
         try {
             Collection<T> collection = getCollection(collectionType);
 
@@ -3229,7 +3227,7 @@ public class JSONObject {
             }
             return collection;
         } catch (Exception e) {
-            throw new JSONException("Failed to convert JSONArray to Collection: " + collectionType.getName(), e);
+            throw new IllegalStateException("Failed to convert JSONArray to Collection: " + collectionType.getName(), e);
         }
     }
 
@@ -3244,20 +3242,20 @@ public class JSONObject {
     *   <li>{@code Set.class}</li>
     *   <li>{@code HashSet.class}</li>
     * </ul>
-    * If the provided type does not match any of the supported types, a {@link JSONException}
+    * If the provided type does not match any of the supported types, a {@link IllegalArgumentException}
     * is thrown.
     *
     * @param collectionType the {@link Class} object representing the desired collection type
     * @return a new empty instance of the specified collection type
-    * @throws JSONException if the specified type is not a supported collection type
+    * @throws IllegalArgumentException if the specified type is not a supported collection type
     */
-    private Collection getCollection(Class<?> collectionType) throws JSONException {
+    private Collection getCollection(Class<?> collectionType) {
         if (collectionType == List.class || collectionType == ArrayList.class) {
             return new ArrayList();
         } else if (collectionType == Set.class || collectionType == HashSet.class) {
             return new HashSet();
         } else {
-            throw new JSONException("Unsupported Collection type: " + collectionType.getName());
+            throw new IllegalArgumentException("Unsupported Collection type: " + collectionType.getName());
         }
     }
 }

@@ -1,7 +1,6 @@
 package org.json.junit;
 
 import org.json.JSONArray;
-import org.json.JSONException;
 import org.json.JSONObject;
 import org.json.JSONParserConfiguration;
 import org.json.JSONTokener;
@@ -23,7 +22,7 @@ import static org.junit.Assert.fail;
 public class JSONParserConfigurationTest {
     private static final String TEST_SOURCE = "{\"key\": \"value1\", \"key\": \"value2\"}";
 
-    @Test(expected = JSONException.class)
+    @Test(expected = IllegalArgumentException.class)
     public void testThrowException() {
         new JSONObject(TEST_SOURCE);
     }
@@ -195,8 +194,8 @@ public class JSONParserConfigurationTest {
         JSONParserConfiguration jsonParserConfiguration = new JSONParserConfiguration()
                 .withStrictMode(false);
         String testCase = "[[]]";
-        JSONArray jsonArray = new JSONArray(testCase, jsonParserConfiguration);
-        assertEquals(testCase, jsonArray.toString());
+        JSONArray jsonArray2 = new JSONArray(testCase, jsonParserConfiguration);
+        assertEquals(testCase, jsonArray2.toString());
     }
 
     @Test
@@ -213,9 +212,8 @@ public class JSONParserConfigurationTest {
         JSONParserConfiguration jsonParserConfiguration = new JSONParserConfiguration()
                 .withStrictMode(true);
         String testCase = "[badString]";
-        JSONException je = assertThrows(JSONException.class, () -> new JSONArray(testCase, jsonParserConfiguration));
-        assertEquals("Strict mode error: Value 'badString' is not surrounded by quotes at 10 [character 11 line 1]",
-                je.getMessage());
+        IllegalArgumentException je = assertThrows(IllegalArgumentException.class, () -> new JSONArray(testCase, jsonParserConfiguration));
+        assertEquals("Strict mode error: Value 'badString' is not surrounded by quotes at 10 [character 11 line 1]", je.getMessage());
     }
 
     @Test
@@ -223,9 +221,8 @@ public class JSONParserConfigurationTest {
         JSONParserConfiguration jsonParserConfiguration = new JSONParserConfiguration()
                 .withStrictMode(true);
         String testCase = "{\"a0\":badString}";
-        JSONException je = assertThrows(JSONException.class, () -> new JSONObject(testCase, jsonParserConfiguration));
-        assertEquals("Strict mode error: Value 'badString' is not surrounded by quotes at 15 [character 16 line 1]",
-                je.getMessage());
+        IllegalArgumentException je = assertThrows(IllegalArgumentException.class, () -> new JSONObject(testCase, jsonParserConfiguration));
+        assertEquals("Strict mode error: Value 'badString' is not surrounded by quotes at 15 [character 16 line 1]", je.getMessage());
     }
 
     @Test
@@ -319,10 +316,9 @@ public class JSONParserConfigurationTest {
         JSONParserConfiguration jsonParserConfiguration = new JSONParserConfiguration()
                 .withStrictMode(true);
         String testCase = "[1,2];[3,4]";
-        JSONException je = assertThrows("expected non-compliant array but got instead: " + testCase,
-                JSONException.class, () -> new JSONArray(testCase, jsonParserConfiguration));
-        assertEquals("Strict mode error: Unparsed characters found at end of input text at 6 [character 7 line 1]",
-                je.getMessage());
+        IllegalArgumentException je = assertThrows("expected non-compliant array but got instead: " + testCase,
+                IllegalArgumentException.class, () -> new JSONArray(testCase, jsonParserConfiguration));
+        assertEquals("Strict mode error: Unparsed characters found at end of input text at 6 [character 7 line 1]", je.getMessage());
     }
 
     @Test
@@ -330,8 +326,8 @@ public class JSONParserConfigurationTest {
         JSONParserConfiguration jsonParserConfiguration = new JSONParserConfiguration()
                 .withStrictMode(true);
         String testCase = "{\"a0\":[1,2];\"a1\":[3,4]}";
-        JSONException je = assertThrows("expected non-compliant array but got instead: " + testCase,
-                JSONException.class, () -> new JSONObject(testCase, jsonParserConfiguration));
+        IllegalArgumentException je = assertThrows("expected non-compliant array but got instead: " + testCase,
+                IllegalArgumentException.class, () -> new JSONObject(testCase, jsonParserConfiguration));
         assertEquals("Strict mode error: Invalid character ';' found at 12 [character 13 line 1]", je.getMessage());
     }
 
@@ -340,10 +336,9 @@ public class JSONParserConfigurationTest {
         JSONParserConfiguration jsonParserConfiguration = new JSONParserConfiguration()
                 .withStrictMode(true);
         String testCase = "[\"1\",\"2\"];[3,4]";
-        JSONException je = assertThrows("expected non-compliant array but got instead: " + testCase,
-                JSONException.class, () -> new JSONArray(testCase, jsonParserConfiguration));
-        assertEquals("Strict mode error: Unparsed characters found at end of input text at 10 [character 11 line 1]",
-                je.getMessage());
+        IllegalArgumentException je = assertThrows("expected non-compliant array but got instead: " + testCase,
+                IllegalArgumentException.class, () -> new JSONArray(testCase, jsonParserConfiguration));
+        assertEquals("Strict mode error: Unparsed characters found at end of input text at 10 [character 11 line 1]", je.getMessage());
     }
 
     @Test
@@ -351,8 +346,8 @@ public class JSONParserConfigurationTest {
         JSONParserConfiguration jsonParserConfiguration = new JSONParserConfiguration()
                 .withStrictMode(true);
         String testCase = "{\"a0\":[\"1\",\"2\"];\"a1\":[3,4]}";
-        JSONException je = assertThrows("expected non-compliant array but got instead: " + testCase,
-                JSONException.class, () -> new JSONObject(testCase, jsonParserConfiguration));
+        IllegalArgumentException je = assertThrows("expected non-compliant array but got instead: " + testCase,
+                IllegalArgumentException.class, () -> new JSONObject(testCase, jsonParserConfiguration));
         assertEquals("Strict mode error: Invalid character ';' found at 16 [character 17 line 1]", je.getMessage());
     }
 
@@ -361,10 +356,9 @@ public class JSONParserConfigurationTest {
         JSONParserConfiguration jsonParserConfiguration = new JSONParserConfiguration()
                 .withStrictMode(true);
         String testCase = "[{\"test\": implied}]";
-        JSONException je = assertThrows("expected non-compliant array but got instead: " + testCase,
-                JSONException.class, () -> new JSONArray(testCase, jsonParserConfiguration));
-        assertEquals("Strict mode error: Value 'implied' is not surrounded by quotes at 17 [character 18 line 1]",
-                je.getMessage());
+        IllegalArgumentException je = assertThrows("expected non-compliant array but got instead: " + testCase,
+                IllegalArgumentException.class, () -> new JSONArray(testCase, jsonParserConfiguration));
+        assertEquals("Strict mode error: Value 'implied' is not surrounded by quotes at 17 [character 18 line 1]", je.getMessage());
     }
 
     @Test
@@ -372,10 +366,9 @@ public class JSONParserConfigurationTest {
         JSONParserConfiguration jsonParserConfiguration = new JSONParserConfiguration()
                 .withStrictMode(true);
         String testCase = "{\"a0\":{\"test\": implied}]}";
-        JSONException je = assertThrows("expected non-compliant array but got instead: " + testCase,
-                JSONException.class, () -> new JSONObject(testCase, jsonParserConfiguration));
-        assertEquals("Strict mode error: Value 'implied' is not surrounded by quotes at 22 [character 23 line 1]",
-                je.getMessage());
+        IllegalArgumentException je = assertThrows("expected non-compliant array but got instead: " + testCase,
+                IllegalArgumentException.class, () -> new JSONObject(testCase, jsonParserConfiguration));
+        assertEquals("Strict mode error: Value 'implied' is not surrounded by quotes at 22 [character 23 line 1]", je.getMessage());
     }
 
     @Test
@@ -404,13 +397,13 @@ public class JSONParserConfigurationTest {
         String testCaseThree = "['abc']";
         String testCaseFour = "[{'testField': \"testValue\"}]";
 
-        JSONException jeOne = assertThrows(JSONException.class,
+        IllegalArgumentException jeOne = assertThrows(IllegalArgumentException.class,
                 () -> new JSONArray(testCaseOne, jsonParserConfiguration));
-        JSONException jeTwo = assertThrows(JSONException.class,
+        IllegalArgumentException jeTwo = assertThrows(IllegalArgumentException.class,
                 () -> new JSONArray(testCaseTwo, jsonParserConfiguration));
-        JSONException jeThree = assertThrows(JSONException.class,
+        IllegalArgumentException jeThree = assertThrows(IllegalArgumentException.class,
                 () -> new JSONArray(testCaseThree, jsonParserConfiguration));
-        JSONException jeFour = assertThrows(JSONException.class,
+        IllegalArgumentException jeFour = assertThrows(IllegalArgumentException.class,
                 () -> new JSONArray(testCaseFour, jsonParserConfiguration));
 
         assertEquals(
@@ -437,13 +430,13 @@ public class JSONParserConfigurationTest {
         String testCaseThree = "{\"a\":'abc'}";
         String testCaseFour = "{'testField': \"testValue\"}";
 
-        JSONException jeOne = assertThrows(JSONException.class,
+        IllegalArgumentException jeOne = assertThrows(IllegalArgumentException.class,
                 () -> new JSONObject(testCaseOne, jsonParserConfiguration));
-        JSONException jeTwo = assertThrows(JSONException.class,
+        IllegalArgumentException jeTwo = assertThrows(IllegalArgumentException.class,
                 () -> new JSONObject(testCaseTwo, jsonParserConfiguration));
-        JSONException jeThree = assertThrows(JSONException.class,
+        IllegalArgumentException jeThree = assertThrows(IllegalArgumentException.class,
                 () -> new JSONObject(testCaseThree, jsonParserConfiguration));
-        JSONException jeFour = assertThrows(JSONException.class,
+        IllegalArgumentException jeFour = assertThrows(IllegalArgumentException.class,
                 () -> new JSONObject(testCaseFour, jsonParserConfiguration));
 
         assertEquals(
@@ -468,9 +461,9 @@ public class JSONParserConfigurationTest {
         String testCaseOne = "[\"abc', \"test\"]";
         String testCaseTwo = "['abc\", \"test\"]";
 
-        JSONException jeOne = assertThrows(JSONException.class,
+        IllegalArgumentException jeOne = assertThrows(IllegalArgumentException.class,
                 () -> new JSONArray(testCaseOne, jsonParserConfiguration));
-        JSONException jeTwo = assertThrows(JSONException.class,
+        IllegalArgumentException jeTwo = assertThrows(IllegalArgumentException.class,
                 () -> new JSONArray(testCaseTwo, jsonParserConfiguration));
 
         assertEquals("Expected a ',' or ']' at 10 [character 11 line 1]", jeOne.getMessage());
@@ -485,9 +478,9 @@ public class JSONParserConfigurationTest {
         String testCaseOne = "{\"abc': \"test\"}";
         String testCaseTwo = "{'abc\": \"test\"}";
 
-        JSONException jeOne = assertThrows(JSONException.class,
+        IllegalArgumentException jeOne = assertThrows(IllegalArgumentException.class,
                 () -> new JSONObject(testCaseOne, jsonParserConfiguration));
-        JSONException jeTwo = assertThrows(JSONException.class,
+        IllegalArgumentException jeTwo = assertThrows(IllegalArgumentException.class,
                 () -> new JSONObject(testCaseTwo, jsonParserConfiguration));
 
         assertEquals("Expected a ':' after a key at 10 [character 11 line 1]", jeOne.getMessage());
@@ -500,11 +493,10 @@ public class JSONParserConfigurationTest {
                 .withStrictMode(true);
 
         String testCase = "[{test: implied}]";
-        JSONException je = assertThrows("expected non-compliant array but got instead: " + testCase,
-                JSONException.class, () -> new JSONArray(testCase, jsonParserConfiguration));
+        IllegalArgumentException je = assertThrows("expected non-compliant array but got instead: " + testCase,
+                IllegalArgumentException.class, () -> new JSONArray(testCase, jsonParserConfiguration));
 
-        assertEquals("Strict mode error: Value 'test' is not surrounded by quotes at 6 [character 7 line 1]",
-                je.getMessage());
+        assertEquals("Strict mode error: Value 'test' is not surrounded by quotes at 6 [character 7 line 1]", je.getMessage());
     }
 
     @Test
@@ -513,16 +505,15 @@ public class JSONParserConfigurationTest {
                 .withStrictMode(true);
 
         String testCase = "{test: implied}";
-        JSONException je = assertThrows("expected non-compliant json but got instead: " + testCase,
-                JSONException.class, () -> new JSONObject(testCase, jsonParserConfiguration));
+        IllegalArgumentException je = assertThrows("expected non-compliant json but got instead: " + testCase,
+                IllegalArgumentException.class, () -> new JSONObject(testCase, jsonParserConfiguration));
 
-        assertEquals("Strict mode error: Value 'test' is not surrounded by quotes at 5 [character 6 line 1]",
-                je.getMessage());
+        assertEquals("Strict mode error: Value 'test' is not surrounded by quotes at 5 [character 6 line 1]", je.getMessage());
     }
 
     @Test
     public void givenInvalidInputObject_testStrictModeTrue_JSONObjectUsingJSONTokener_shouldThrowJSONException() {
-        JSONException exception = assertThrows(JSONException.class, () -> {
+        IllegalArgumentException exception = assertThrows(IllegalArgumentException.class, () -> {
             new JSONObject(new JSONTokener("{\"key\":\"value\"} invalid trailing text"), new JSONParserConfiguration().withStrictMode(true));
         });
 
@@ -531,7 +522,7 @@ public class JSONParserConfigurationTest {
 
     @Test
     public void givenInvalidInputObject_testStrictModeTrue_JSONObjectUsingString_shouldThrowJSONException() {
-        JSONException exception = assertThrows(JSONException.class, () -> {
+        IllegalArgumentException exception = assertThrows(IllegalArgumentException.class, () -> {
             new JSONObject("{\"key\":\"value\"} invalid trailing text", new JSONParserConfiguration().withStrictMode(true));
         });
         assertEquals("Strict mode error: Unparsed characters found at end of input text at 17 [character 18 line 1]", exception.getMessage());
@@ -539,7 +530,7 @@ public class JSONParserConfigurationTest {
 
     @Test
     public void givenInvalidInputObject_testStrictModeTrue_JSONArrayUsingJSONTokener_shouldThrowJSONException() {
-        JSONException exception = assertThrows(JSONException.class, () -> {
+        IllegalArgumentException exception = assertThrows(IllegalArgumentException.class, () -> {
             new JSONArray(new JSONTokener("[\"value\"] invalid trailing text"), new JSONParserConfiguration().withStrictMode(true));
         });
 
@@ -548,7 +539,7 @@ public class JSONParserConfigurationTest {
 
     @Test
     public void givenInvalidInputObject_testStrictModeTrue_JSONArrayUsingString_shouldThrowJSONException() {
-        JSONException exception = assertThrows(JSONException.class, () -> {
+        IllegalArgumentException exception = assertThrows(IllegalArgumentException.class, () -> {
             new JSONArray("[\"value\"] invalid trailing text", new JSONParserConfiguration().withStrictMode(true));
         });
         assertEquals("Strict mode error: Unparsed characters found at end of input text at 11 [character 12 line 1]", exception.getMessage());

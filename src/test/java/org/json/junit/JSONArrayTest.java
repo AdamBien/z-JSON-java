@@ -27,7 +27,6 @@ import java.util.List;
 import java.util.Map;
 
 import org.json.JSONArray;
-import org.json.JSONException;
 import org.json.JSONObject;
 import org.json.JSONParserConfiguration;
 import org.json.JSONString;
@@ -118,14 +117,14 @@ public class JSONArrayTest {
 
     /**
      * Attempt to create a JSONArray with an empty string.
-     * Expects a JSONException.
+     * Expects an IllegalArgumentException.
      */
     @Test
     public void emptyStr() {
         String str = "";
         try {
             assertNull("Should throw an exception", new JSONArray(str));
-        } catch (JSONException e) {
+        } catch (IllegalArgumentException e) {
             assertEquals("Expected an exception message", 
                     "A JSONArray text must start with '[' at 0 [character 1 line 1]",
                     e.getMessage());
@@ -140,7 +139,7 @@ public class JSONArrayTest {
     public void unclosedArray() {
         try {
             assertNull("Should throw an exception", new JSONArray("["));
-        } catch (JSONException e) {
+        } catch (IllegalArgumentException e) {
             assertEquals("Expected an exception message", 
                     "Expected a ',' or ']' at 1 [character 2 line 1]",
                     e.getMessage());
@@ -155,7 +154,7 @@ public class JSONArrayTest {
     public void unclosedArray2() {
         try {
             assertNull("Should throw an exception", new JSONArray("[\"test\""));
-        } catch (JSONException e) {
+        } catch (IllegalArgumentException e) {
             assertEquals("Expected an exception message", 
                     "Expected a ',' or ']' at 7 [character 8 line 1]",
                     e.getMessage());
@@ -170,7 +169,7 @@ public class JSONArrayTest {
     public void unclosedArray3() {
         try {
             assertNull("Should throw an exception", new JSONArray("[\"test\","));
-        } catch (JSONException e) {
+        } catch (IllegalArgumentException e) {
             assertEquals("Expected an exception message", 
                     "Expected a ',' or ']' at 8 [character 9 line 1]",
                     e.getMessage());
@@ -180,14 +179,14 @@ public class JSONArrayTest {
     /**
      * Attempt to create a JSONArray with a string as object that is
      * not a JSON array doc.
-     * Expects a JSONException.
+     * Expects an IllegalArgumentException.
      */
     @Test
     public void badObject() {
         String str = "abc";
         try {
             assertNull("Should throw an exception", new JSONArray((Object)str));
-        } catch (JSONException e) {
+        } catch (IllegalArgumentException e) {
             assertTrue("Expected an exception message", 
                     "JSONArray initial value should be a string or collection or array.".
                     equals(e.getMessage()));
@@ -417,7 +416,7 @@ public class JSONArrayTest {
     /**
      * Create a JSONArray doc with a variety of different elements.
      * Confirm that attempting to get the wrong types via the get[type]()
-     * API methods result in JSONExceptions
+     * API methods result in IllegalArgumentExceptions
      */
     @Test
     public void failedGetArrayValues() {
@@ -425,56 +424,56 @@ public class JSONArrayTest {
         try {
             jsonArray.getBoolean(4);
             assertTrue("expected getBoolean to fail", false);
-        } catch (JSONException e) {
+        } catch (IllegalArgumentException e) {
             assertEquals("Expected an exception message",
                     "JSONArray[4] is not a boolean (class java.lang.String : hello).",e.getMessage());
         }
         try {
             jsonArray.get(-1);
             assertTrue("expected get to fail", false);
-        } catch (JSONException e) {
+        } catch (IllegalArgumentException e) {
             assertEquals("Expected an exception message",
                     "JSONArray[-1] not found.",e.getMessage());
         }
         try {
             jsonArray.getDouble(4);
             assertTrue("expected getDouble to fail", false);
-        } catch (JSONException e) {
+        } catch (IllegalArgumentException e) {
             assertEquals("Expected an exception message",
                     "JSONArray[4] is not a double (class java.lang.String : hello).",e.getMessage());
         }
         try {
             jsonArray.getInt(4);
             assertTrue("expected getInt to fail", false);
-        } catch (JSONException e) {
+        } catch (IllegalArgumentException e) {
             assertEquals("Expected an exception message",
                     "JSONArray[4] is not a int (class java.lang.String : hello).",e.getMessage());
         }
         try {
             jsonArray.getJSONArray(4);
             assertTrue("expected getJSONArray to fail", false);
-        } catch (JSONException e) {
+        } catch (IllegalArgumentException e) {
             assertEquals("Expected an exception message",
                     "JSONArray[4] is not a JSONArray (class java.lang.String : hello).",e.getMessage());
         }
         try {
             jsonArray.getJSONObject(4);
             assertTrue("expected getJSONObject to fail", false);
-        } catch (JSONException e) {
+        } catch (IllegalArgumentException e) {
             assertEquals("Expected an exception message",
                     "JSONArray[4] is not a JSONObject (class java.lang.String : hello).",e.getMessage());
         }
         try {
             jsonArray.getLong(4);
             assertTrue("expected getLong to fail", false);
-        } catch (JSONException e) {
+        } catch (IllegalArgumentException e) {
             assertEquals("Expected an exception message",
                     "JSONArray[4] is not a long (class java.lang.String : hello).",e.getMessage());
         }
         try {
             jsonArray.getString(5);
             assertTrue("expected getString to fail", false);
-        } catch (JSONException e) {
+        } catch (IllegalArgumentException e) {
             assertEquals("Expected an exception message",
                     "JSONArray[5] is not a String (class java.math.BigDecimal : 0.002345).",e.getMessage());
         }
@@ -498,7 +497,7 @@ public class JSONArrayTest {
             try {
                 JSONArray jsonArray = new JSONArray(str);
                 assertEquals("Expected to throw exception due to invalid string", true, false);
-            } catch (JSONException e) { }
+            } catch (IllegalArgumentException e) { }
         } else {
             JSONArray jsonArray = new JSONArray(str);
             assertEquals(expected, jsonArray.toList());
@@ -1299,7 +1298,7 @@ public class JSONArrayTest {
         // assertEquals(0l, new JSONArray(10).length());
         try {
             assertNotNull("Should throw an exception", new JSONArray(-1));
-        } catch (JSONException e) {
+        } catch (IllegalArgumentException e) {
             assertEquals("Expected an exception message", 
                     "JSONArray initial capacity cannot be negative.",
                     e.getMessage());
@@ -1327,7 +1326,7 @@ public class JSONArrayTest {
         try {
             JSONArray a0 = new JSONArray(o);
             assertNull("Should error", a0);
-        } catch (JSONException ex) {
+        } catch (IllegalArgumentException ex) {
         }
 
         // should NOT copy the JSONArray
@@ -1336,7 +1335,7 @@ public class JSONArrayTest {
         try {
             JSONArray a1 = new JSONArray(o);
             assertNull("Should error", a1);
-        } catch (JSONException ex) {
+        } catch (IllegalArgumentException ex) {
         }
         Util.checkJSONArrayMaps(a);
     }
@@ -1383,7 +1382,7 @@ public class JSONArrayTest {
     /**
 	 * Tests if calling JSONArray clear() method actually makes the JSONArray empty
 	 */
-	@Test(expected = JSONException.class)
+	@Test(expected = IllegalArgumentException.class)
 	public void jsonArrayClearMethodTest() {
 		//Adds random stuff to the JSONArray
 		JSONArray jsonArray = new JSONArray();
@@ -1392,7 +1391,7 @@ public class JSONArrayTest {
 		jsonArray.put(new JSONArray());
 		jsonArray.clear(); //Clears the JSONArray
 		assertTrue("expected jsonArray.length() == 0", jsonArray.length() == 0); //Check if its length is 0
-		jsonArray.getInt(0); //Should throws org.json.JSONException: JSONArray[0] not found
+		jsonArray.getInt(0); //Should throw IllegalArgumentException: JSONArray[0] not found
         Util.checkJSONArrayMaps(jsonArray);
 	}
 
@@ -1400,7 +1399,7 @@ public class JSONArrayTest {
     * Tests for stack overflow. See https://github.com/stleary/JSON-java/issues/654
     */
     @Ignore("This test relies on system constraints and may not always pass. See: https://github.com/stleary/JSON-java/issues/821")
-    @Test(expected = JSONException.class)
+    @Test(expected = IllegalStateException.class)
     public void issue654StackOverflowInputWellFormed() {
         //String input = new String(java.util.Base64.getDecoder().decode(base64Bytes));
         final InputStream resourceAsStream = JSONArrayTest.class.getClassLoader().getResourceAsStream("Issue654WellFormedArray.json");
@@ -1432,21 +1431,21 @@ public class JSONArrayTest {
         assertFalse(ja1.similar(ja3));
     }
 
-    @Test(expected = JSONException.class)
+    @Test(expected = IllegalStateException.class)
     public void testRecursiveDepth() {
       HashMap<String, Object> map = new HashMap<>();
       map.put("t", map);
       new JSONArray().put(map);
     }
 
-    @Test(expected = JSONException.class)
+    @Test(expected = IllegalStateException.class)
     public void testRecursiveDepthAtPosition() {
       HashMap<String, Object> map = new HashMap<>();
       map.put("t", map);
       new JSONArray().put(0, map);
     }
 
-    @Test(expected = JSONException.class)
+    @Test(expected = IllegalStateException.class)
     public void testRecursiveDepthArray() {
       ArrayList<Object> array = new ArrayList<>();
       array.add(array);
@@ -1465,13 +1464,13 @@ public class JSONArrayTest {
         new JSONArray().put(0, map, new JSONParserConfiguration().withMaxNestingDepth(1000));
     }
 
-    @Test(expected = JSONException.class)
+    @Test(expected = IllegalStateException.class)
     public void testRecursiveDepthAtPosition1001Object() {
         HashMap<String, Object> map = JSONObjectTest.buildNestedMap(1001);
         new JSONArray().put(0, map);
     }
 
-    @Test(expected = JSONException.class)
+    @Test(expected = IllegalStateException.class)
     public void testRecursiveDepthArrayLimitedMaps() {
         ArrayList<Object> array = new ArrayList<>();
         array.add(array);
@@ -1505,7 +1504,7 @@ public class JSONArrayTest {
         }
     }
 
-    @Test(expected = JSONException.class)
+    @Test(expected = IllegalStateException.class)
     public void testRecursiveDepthArrayFor1001Levels() {
         ArrayList<Object> array = buildNestedArray(1001);
         new JSONArray(array);
@@ -1516,7 +1515,7 @@ public class JSONArrayTest {
         JSONParserConfiguration jsonParserConfiguration = new JSONParserConfiguration().withStrictMode();
         JSONTokener tokener = new JSONTokener("[\"value\"]invalidCharacters", jsonParserConfiguration);
 
-        assertThrows(JSONException.class, () -> { new JSONArray(tokener); });
+        assertThrows(IllegalArgumentException.class, () -> { new JSONArray(tokener); });
     }
 
     public static ArrayList<Object> buildNestedArray(int maxDepth) {

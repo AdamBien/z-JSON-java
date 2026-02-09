@@ -27,7 +27,6 @@ import java.util.concurrent.atomic.AtomicInteger;
 import java.util.regex.Pattern;
 
 import org.json.JSONArray;
-import org.json.JSONException;
 import org.json.JSONObject;
 import org.json.JSONParserConfiguration;
 import org.json.JSONString;
@@ -232,7 +231,7 @@ public class JSONObjectTest {
             try {
                 JSONObject jsonObject = new JSONObject(str);
                 assertEquals("Expected to throw exception due to invalid string", true, false);
-            } catch (JSONException e) { }
+            } catch (IllegalArgumentException e) { }
         } else {
             JSONObject jsonObject = new JSONObject(str);
             String textStr = jsonObject.toString();
@@ -767,7 +766,7 @@ public class JSONObjectTest {
         try {
             jsonObject.accumulate("myArray", Double.NaN);
             fail("Expected exception");
-        } catch (JSONException ignored) {}
+        } catch (IllegalArgumentException ignored) {}
 
         // validate JSON
         Object doc = Configuration.defaultConfiguration().jsonProvider().parse(jsonObject.toString());
@@ -799,7 +798,7 @@ public class JSONObjectTest {
         try {
             jsonObject.append("myArray", Double.NaN);
             fail("Expected exception");
-        } catch (JSONException ignored) {}
+        } catch (IllegalArgumentException ignored) {}
 
         // validate JSON
         Object doc = Configuration.defaultConfiguration().jsonProvider().parse(jsonObject.toString());
@@ -1061,7 +1060,7 @@ public class JSONObjectTest {
             try {
                 JSONObject jsonObject = new JSONObject(str);
                 assertEquals("Expected to throw exception due to invalid string", true, false);
-            } catch (JSONException e) { }
+            } catch (IllegalArgumentException e) { }
         } else {
             JSONObject jsonObject = new JSONObject(str);
             Object obj;
@@ -1119,14 +1118,14 @@ public class JSONObjectTest {
         try {
             jsonObject.getBoolean("nonKey");
             fail("Expected an exception");
-        } catch (JSONException e) { 
+        } catch (IllegalArgumentException e) { 
             assertEquals("expecting an exception message", 
                     "JSONObject[\"nonKey\"] not found.", e.getMessage());
         }
         try {
             jsonObject.getBoolean("stringKey");
             fail("Expected an exception");
-        } catch (JSONException e) { 
+        } catch (IllegalArgumentException e) { 
             assertEquals("Expecting an exception message", 
                     "JSONObject[\"stringKey\"] is not a Boolean (class java.lang.String : hello world!).",
                     e.getMessage());
@@ -1134,7 +1133,7 @@ public class JSONObjectTest {
         try {
             jsonObject.getString("nonKey");
             fail("Expected an exception");
-        } catch (JSONException e) { 
+        } catch (IllegalArgumentException e) { 
             assertEquals("Expecting an exception message", 
                     "JSONObject[\"nonKey\"] not found.",
                     e.getMessage());
@@ -1142,7 +1141,7 @@ public class JSONObjectTest {
         try {
             jsonObject.getString("trueKey");
             fail("Expected an exception");
-        } catch (JSONException e) { 
+        } catch (IllegalArgumentException e) { 
             assertEquals("Expecting an exception message", 
                     "JSONObject[\"trueKey\"] is not a string (class java.lang.Boolean : true).",
                     e.getMessage());
@@ -1150,7 +1149,7 @@ public class JSONObjectTest {
         try {
             jsonObject.getDouble("nonKey");
             fail("Expected an exception");
-        } catch (JSONException e) {
+        } catch (IllegalArgumentException e) {
             assertEquals("Expecting an exception message",
                     "JSONObject[\"nonKey\"] not found.",
                     e.getMessage());
@@ -1158,7 +1157,7 @@ public class JSONObjectTest {
         try {
             jsonObject.getDouble("stringKey");
             fail("Expected an exception");
-        } catch (JSONException e) { 
+        } catch (IllegalArgumentException e) { 
             assertEquals("Expecting an exception message",
                     "JSONObject[\"stringKey\"] is not a double (class java.lang.String : hello world!).",
                     e.getMessage());
@@ -1166,7 +1165,7 @@ public class JSONObjectTest {
         try {
             jsonObject.getFloat("nonKey");
             fail("Expected an exception");
-        } catch (JSONException e) {
+        } catch (IllegalArgumentException e) {
             assertEquals("Expecting an exception message",
                     "JSONObject[\"nonKey\"] not found.",
                     e.getMessage());
@@ -1174,7 +1173,7 @@ public class JSONObjectTest {
         try {
             jsonObject.getFloat("stringKey");
             fail("Expected an exception");
-        } catch (JSONException e) { 
+        } catch (IllegalArgumentException e) { 
             assertEquals("Expecting an exception message",
                     "JSONObject[\"stringKey\"] is not a float (class java.lang.String : hello world!).",
                     e.getMessage());
@@ -1182,7 +1181,7 @@ public class JSONObjectTest {
         try {
             jsonObject.getInt("nonKey");
             fail("Expected an exception");
-        } catch (JSONException e) { 
+        } catch (IllegalArgumentException e) { 
             assertEquals("Expecting an exception message",
                     "JSONObject[\"nonKey\"] not found.",
                     e.getMessage());
@@ -1190,7 +1189,7 @@ public class JSONObjectTest {
         try {
             jsonObject.getInt("stringKey");
             fail("Expected an exception");
-        } catch (JSONException e) { 
+        } catch (IllegalArgumentException e) { 
             assertEquals("Expecting an exception message", 
                     "JSONObject[\"stringKey\"] is not a int (class java.lang.String : hello world!).",
                     e.getMessage());
@@ -1198,7 +1197,7 @@ public class JSONObjectTest {
         try {
             jsonObject.getLong("nonKey");
             fail("Expected an exception");
-        } catch (JSONException e) { 
+        } catch (IllegalArgumentException e) { 
             assertEquals("Expecting an exception message", 
                     "JSONObject[\"nonKey\"] not found.",
                     e.getMessage());
@@ -1206,7 +1205,7 @@ public class JSONObjectTest {
         try {
             jsonObject.getLong("stringKey");
             fail("Expected an exception");
-        } catch (JSONException e) { 
+        } catch (IllegalArgumentException e) { 
             assertEquals("Expecting an exception message", 
                     "JSONObject[\"stringKey\"] is not a long (class java.lang.String : hello world!).",
                     e.getMessage());
@@ -1214,7 +1213,7 @@ public class JSONObjectTest {
         try {
             jsonObject.getJSONArray("nonKey");
             fail("Expected an exception");
-        } catch (JSONException e) { 
+        } catch (IllegalArgumentException e) { 
             assertEquals("Expecting an exception message", 
                     "JSONObject[\"nonKey\"] not found.",
                     e.getMessage());
@@ -1222,7 +1221,7 @@ public class JSONObjectTest {
         try {
             jsonObject.getJSONArray("stringKey");
             fail("Expected an exception");
-        } catch (JSONException e) { 
+        } catch (IllegalArgumentException e) { 
             assertEquals("Expecting an exception message", 
                     "JSONObject[\"stringKey\"] is not a JSONArray (class java.lang.String : hello world!).",
                     e.getMessage());
@@ -1230,7 +1229,7 @@ public class JSONObjectTest {
         try {
             jsonObject.getJSONObject("nonKey");
             fail("Expected an exception");
-        } catch (JSONException e) { 
+        } catch (IllegalArgumentException e) { 
             assertEquals("Expecting an exception message", 
                     "JSONObject[\"nonKey\"] not found.",
                     e.getMessage());
@@ -1238,7 +1237,7 @@ public class JSONObjectTest {
         try {
             jsonObject.getJSONObject("stringKey");
             fail("Expected an exception");
-        } catch (JSONException e) { 
+        } catch (IllegalArgumentException e) { 
             assertEquals("Expecting an exception message", 
                     "JSONObject[\"stringKey\"] is not a JSONObject (class java.lang.String : hello world!).",
                     e.getMessage());
@@ -1344,14 +1343,14 @@ public class JSONObjectTest {
             // bigInt key does not exist
             jsonObject3.getBigDecimal("bigInt");
             fail("expected an exeption");
-        } catch (JSONException ignored) {}
+        } catch (IllegalArgumentException ignored) {}
         obj = jsonObject3.optBigDecimal("bigInt", BigDecimal.ONE);
         assertTrue("expected BigDecimal", obj.equals(BigDecimal.ONE));
         jsonObject3.put("stringKey",  "abc");
         try {
             jsonObject3.getBigDecimal("stringKey");
             fail("expected an exeption");
-        } catch (JSONException ignored) {}
+        } catch (IllegalArgumentException ignored) {}
         obj = jsonObject3.optBigInteger("bigDec", BigInteger.ONE);
         assertTrue("expected BigInteger", obj instanceof BigInteger);
         assertEquals(bigDecimal.toBigInteger(), obj);
@@ -2175,7 +2174,7 @@ public class JSONObjectTest {
                 JSONObject jo = new JSONObject(source);
                 assertTrue("Expected "+charString+"("+i+") in the JSON Object but did not find it.",charString.equals(jo.getString("key")));
                 Util.checkJSONObjectMaps(jo);
-            } catch (JSONException ex) {
+            } catch (IllegalArgumentException ex) {
                 assertTrue("Only \\0 (U+0000), \\n (U+000A), and \\r (U+000D) should cause an error. Instead "+charString+"("+i+") caused an error",
                         i=='\0' || i=='\n' || i=='\r'
                 );
@@ -2189,8 +2188,8 @@ public class JSONObjectTest {
         final String source = "{\"key\":\"" + c + "\"}";
         try {
             JSONObject jo = new JSONObject(source);
-            fail("JSONException should be thrown");
-        } catch (JSONException ex) {
+            fail("IllegalArgumentException should be thrown");
+        } catch (IllegalArgumentException ex) {
             assertEquals("Unterminated string. " + "Character with int code 0" +
                     " is not allowed within a quoted string. at 8 [character 9 line 1]", ex.getMessage());
         }
@@ -2203,8 +2202,8 @@ public class JSONObjectTest {
             final String source = "{\"key\":\"" + c + "\"}";
             try {
                 JSONObject jo = new JSONObject(source);
-                fail("JSONException should be thrown");
-            } catch (JSONException ex) {
+                fail("IllegalArgumentException should be thrown");
+            } catch (IllegalArgumentException ex) {
                 assertEquals("Unterminated string. " + "Character with int code " + (int) c +
                         " is not allowed within a quoted string. at 9 [character 0 line 2]", ex.getMessage());
             }
@@ -2217,8 +2216,8 @@ public class JSONObjectTest {
         final String source = "{\"key\":\"" + c + "\"}";
         try {
             JSONObject jo = new JSONObject(source);
-            fail("JSONException should be thrown");
-        } catch (JSONException ex) {
+            fail("IllegalArgumentException should be thrown");
+        } catch (IllegalArgumentException ex) {
             assertEquals("Illegal escape. \\u must be followed by a 4 digit hexadecimal number. " +
                     "\\123x is not valid. at 14 [character 15 line 1]", ex.getMessage());
         }
@@ -2230,8 +2229,8 @@ public class JSONObjectTest {
         final String source = "{\"key\":\"" + c + "\"}";
         try {
             JSONObject jo = new JSONObject(source);
-            fail("JSONException should be thrown");
-        } catch (JSONException ex) {
+            fail("IllegalArgumentException should be thrown");
+        } catch (IllegalArgumentException ex) {
             assertEquals("Illegal escape. Escape sequence  " + c + " is not valid." +
                     " at 10 [character 11 line 1]", ex.getMessage());
         }
@@ -2243,7 +2242,7 @@ public class JSONObjectTest {
             // does not end with '}'
             String str = "{";
             assertNull("Expected an exception", new JSONObject(str));
-        } catch (JSONException e) {
+        } catch (IllegalArgumentException e) {
             assertEquals("Expecting an exception message",
                     "A JSONObject text must end with '}' at 1 [character 2 line 1]",
                     e.getMessage());
@@ -2256,7 +2255,7 @@ public class JSONObjectTest {
             // does not start with '{'
             String str = "abc";
             assertNull("Expected an exception", new JSONObject(str));
-        } catch (JSONException e) {
+        } catch (IllegalArgumentException e) {
             assertEquals("Expecting an exception message",
                     "A JSONObject text must begin with '{' at 1 [character 2 line 1]",
                     e.getMessage());
@@ -2269,7 +2268,7 @@ public class JSONObjectTest {
             // key with no ':'
             String str = "{\"myKey\" = true}";
             assertNull("Expected an exception", new JSONObject(str));
-        } catch (JSONException e) {
+        } catch (IllegalArgumentException e) {
             assertEquals("Expecting an exception message",
                     "Expected a ':' after a key at 10 [character 11 line 1]",
                     e.getMessage());
@@ -2282,7 +2281,7 @@ public class JSONObjectTest {
             // entries with no ',' separator
             String str = "{\"myKey\":true \"myOtherKey\":false}";
             assertNull("Expected an exception", new JSONObject(str));
-        } catch (JSONException e) {
+        } catch (IllegalArgumentException e) {
             assertEquals("Expecting an exception message",
                     "Expected a ',' or '}' at 15 [character 16 line 1]",
                     e.getMessage());
@@ -2295,7 +2294,7 @@ public class JSONObjectTest {
             // key is a nested map
             String str = "{{\"foo\": \"bar\"}: \"baz\"}";
             assertNull("Expected an exception", new JSONObject(str));
-        } catch (JSONException e) {
+        } catch (IllegalArgumentException e) {
             assertEquals("Expecting an exception message",
                     "Missing value at 1 [character 2 line 1]",
                     e.getMessage());
@@ -2308,7 +2307,7 @@ public class JSONObjectTest {
             // key is a nested array containing a map
             String str = "{\"a\": 1, [{\"foo\": \"bar\"}]: \"baz\"}";
             assertNull("Expected an exception", new JSONObject(str));
-        } catch (JSONException e) {
+        } catch (IllegalArgumentException e) {
             assertEquals("Expecting an exception message",
                     "Missing value at 9 [character 10 line 1]",
                     e.getMessage());
@@ -2321,7 +2320,7 @@ public class JSONObjectTest {
             // key contains }
             String str = "{foo}: 2}";
             assertNull("Expected an exception", new JSONObject(str));
-        } catch (JSONException e) {
+        } catch (IllegalArgumentException e) {
 //            assertEquals("Expecting an exception message",
 //                    "Expected a ':' after a key at 5 [character 6 line 1]",
 //                    e.getMessage());
@@ -2334,7 +2333,7 @@ public class JSONObjectTest {
             // key contains ]
             String str = "{foo]: 2}";
             assertNull("Expected an exception", new JSONObject(str));
-        } catch (JSONException e) {
+        } catch (IllegalArgumentException e) {
 //            assertEquals("Expecting an exception message",
 //                    "Expected a ':' after a key at 5 [character 6 line 1]",
 //                    e.getMessage());
@@ -2347,7 +2346,7 @@ public class JSONObjectTest {
             // \0 after ,
             String str = "{\"myKey\":true, \0\"myOtherKey\":false}";
             assertNull("Expected an exception", new JSONObject(str));
-        } catch (JSONException e) {
+        } catch (IllegalArgumentException e) {
             assertEquals("Expecting an exception message",
                     "A JSONObject text must end with '}' at 15 [character 16 line 1]",
                     e.getMessage());
@@ -2362,7 +2361,7 @@ public class JSONObjectTest {
             JSONObject jsonObject = new JSONObject(str);
             jsonObject.append("myKey", "hello");
             fail("Expected an exception");
-        } catch (JSONException e) {
+        } catch (IllegalArgumentException e) {
             assertEquals("Expecting an exception message",
                     "JSONObject[\"myKey\"] is not a JSONArray (null).",
                     e.getMessage());
@@ -2377,7 +2376,7 @@ public class JSONObjectTest {
             JSONObject jsonObject = new JSONObject(str);
             jsonObject.increment("myKey");
             fail("Expected an exception");
-        } catch (JSONException e) {
+        } catch (IllegalStateException e) {
             assertEquals("Expecting an exception message",
                     "Unable to increment [\"myKey\"].",
                     e.getMessage());
@@ -2391,7 +2390,7 @@ public class JSONObjectTest {
             JSONObject jsonObject = new JSONObject(str);
             jsonObject.get(null);
             fail("Expected an exception");
-        } catch (JSONException e) {
+        } catch (IllegalArgumentException e) {
             assertEquals("Expecting an exception message",
                     "Null key.",
                     e.getMessage());
@@ -2404,7 +2403,7 @@ public class JSONObjectTest {
             // invalid numberToString()
             JSONObject.numberToString((Number) null);
             fail("Expected an exception");
-        } catch (JSONException e) {
+        } catch (IllegalArgumentException e) {
             assertEquals("Expecting an exception message",
                     "Null pointer",
                     e.getMessage());
@@ -2419,7 +2418,7 @@ public class JSONObjectTest {
             jsonObject.putOnce("hello", "world");
             jsonObject.putOnce("hello", "world!");
             fail("Expected an exception");
-        } catch (JSONException e) {
+        } catch (IllegalArgumentException e) {
             assertTrue("", true);
         }
     }
@@ -2430,7 +2429,7 @@ public class JSONObjectTest {
             // test validity of invalid double
             JSONObject.testValidity(Double.NaN);
             fail("Expected an exception");
-        } catch (JSONException e) {
+        } catch (IllegalArgumentException e) {
             assertTrue("", true);
         }
     }
@@ -2441,7 +2440,7 @@ public class JSONObjectTest {
             // test validity of invalid float
             JSONObject.testValidity(Float.NEGATIVE_INFINITY);
             fail("Expected an exception");
-        } catch (JSONException e) {
+        } catch (IllegalArgumentException e) {
             assertTrue("", true);
         }
     }
@@ -2458,7 +2457,7 @@ public class JSONObjectTest {
                     + "}";
             new JSONObject(str);
             fail("Expected an exception");
-        } catch (JSONException e) {
+        } catch (IllegalArgumentException e) {
             assertEquals("Expecting an expection message",
                     "Duplicate key \"attr03\" at 90 [character 13 line 5]",
                     e.getMessage());
@@ -2481,7 +2480,7 @@ public class JSONObjectTest {
                     + "}";
             new JSONObject(str);
             fail("Expected an exception");
-        } catch (JSONException e) {
+        } catch (IllegalArgumentException e) {
             assertEquals("Expecting an expection message",
                     "Duplicate key \"attr03\" at 90 [character 13 line 5]",
                     e.getMessage());
@@ -2506,7 +2505,7 @@ public class JSONObjectTest {
                     + "}";
             new JSONObject(str);
             fail("Expected an exception");
-        } catch (JSONException e) {
+        } catch (IllegalArgumentException e) {
             assertEquals("Expecting an expection message",
                     "Duplicate key \"attr03\" at 90 [character 13 line 5]",
                     e.getMessage());
@@ -2530,7 +2529,7 @@ public class JSONObjectTest {
                     + "}";
             new JSONObject(str);
             fail("Expected an exception");
-        } catch (JSONException e) {
+        } catch (IllegalArgumentException e) {
             assertEquals("Expecting an expection message",
                     "Duplicate key \"attr04-03\" at 215 [character 20 line 9]",
                     e.getMessage());
@@ -2559,7 +2558,7 @@ public class JSONObjectTest {
                     + "}";
             new JSONObject(str);
             fail("Expected an exception");
-        } catch (JSONException e) {
+        } catch (IllegalArgumentException e) {
             assertEquals("Expecting an expection message",
                     "Duplicate key \"attr04-03\" at 215 [character 20 line 9]",
                     e.getMessage());
@@ -2590,7 +2589,7 @@ public class JSONObjectTest {
                     + "}";
             new JSONObject(str);
             fail("Expected an exception");
-        } catch (JSONException e) {
+        } catch (IllegalArgumentException e) {
             assertEquals("Expecting an expection message",
                     "Duplicate key \"attr04-03\" at 215 [character 20 line 9]",
                     e.getMessage());
@@ -2614,7 +2613,7 @@ public class JSONObjectTest {
                     + "]";
             new JSONArray(str);
             fail("Expected an exception");
-        } catch (JSONException e) {
+        } catch (IllegalArgumentException e) {
             assertEquals("Expecting an expection message",
                     "Duplicate key \"attr01\" at 124 [character 17 line 8]",
                     e.getMessage());
@@ -2644,7 +2643,7 @@ public class JSONObjectTest {
                     + "]";
             new JSONArray(str);
             fail("Expected an exception");
-        } catch (JSONException e) {
+        } catch (IllegalArgumentException e) {
             assertEquals("Expecting an expection message",
                     "Duplicate key \"attr02-01\" at 269 [character 24 line 13]",
                     e.getMessage());
@@ -2998,10 +2997,10 @@ public class JSONObjectTest {
         try {
             jsonObject.write(writer).toString();
             fail("Expected an exception, got a String value");
-        } catch (JSONException e) {
+        } catch (IllegalStateException e) {
             assertEquals("Unable to write JSONObject value for key: someKey", e.getMessage());
         } catch(Exception e) {
-            fail("Expected JSONException");
+            fail("Expected IllegalStateException");
         } finally {
             try {
                 writer.close();
@@ -3015,10 +3014,10 @@ public class JSONObjectTest {
         try {
             jsonObject.write(writer).toString();
             fail("Expected an exception, got a String value");
-        } catch (JSONException e) {
+        } catch (IllegalStateException e) {
             assertEquals("Unable to write JSONObject value for key: someKey", e.getMessage());
         } catch(Exception e) {
-            fail("Expected JSONException");
+            fail("Expected IllegalStateException");
         } finally {
             try {
                 writer.close();
@@ -3035,10 +3034,10 @@ public class JSONObjectTest {
         try {
             object.write(writer).toString();
             fail("Expected an exception, got a String value");
-        } catch (JSONException e) {
+        } catch (IllegalStateException e) {
             assertEquals("Unable to write JSONObject value for key: someKey", e.getMessage());
         } catch(Exception e) {
-            fail("Expected JSONException");
+            fail("Expected IllegalStateException");
         } finally {
             try {
                 writer.close();
@@ -3057,10 +3056,10 @@ public class JSONObjectTest {
         try {
             object.write(writer).toString();
             fail("Expected an exception, got a String value");
-        } catch (JSONException e) {
+        } catch (IllegalStateException e) {
             assertEquals("Unable to write JSONObject value for key: someKey", e.getMessage());
         } catch(Exception e) {
-            fail("Expected JSONException");
+            fail("Expected IllegalStateException");
         } finally {
             try {
                 writer.close();
@@ -3256,7 +3255,7 @@ public class JSONObjectTest {
     }
     
 
-    @Test(expected = JSONException.class)
+    @Test(expected = IllegalArgumentException.class)
     public void invalidEscapeSequence() {
       String json = "{ \"\\url\": \"value\" }";
       assertNull("Expected an exception",new JSONObject(json));
@@ -3534,7 +3533,7 @@ public class JSONObjectTest {
         jsonObject.put(null, new Object());
         fail("Expected an exception");
     }
-    @Test(expected=JSONException.class)
+    @Test(expected=IllegalStateException.class)
     public void testSelfRecursiveObject() {
         // A -> A ...
         RecursiveBean ObjA = new RecursiveBean("ObjA");
@@ -3542,7 +3541,7 @@ public class JSONObjectTest {
         new JSONObject(ObjA);
         fail("Expected an exception");
     }
-    @Test(expected=JSONException.class)
+    @Test(expected=IllegalStateException.class)
     public void testLongSelfRecursiveObject() {
         // B -> A -> A ...
         RecursiveBean ObjA = new RecursiveBean("ObjA");
@@ -3552,7 +3551,7 @@ public class JSONObjectTest {
         new JSONObject(ObjB);
         fail("Expected an exception");
     }
-    @Test(expected=JSONException.class)
+    @Test(expected=IllegalStateException.class)
     public void testSimpleRecursiveObject() {
         // B -> A -> B ...
         RecursiveBean ObjA = new RecursiveBean("ObjA");
@@ -3562,7 +3561,7 @@ public class JSONObjectTest {
         new JSONObject(ObjA);
         fail("Expected an exception");
     }
-    @Test(expected=JSONException.class)
+    @Test(expected=IllegalStateException.class)
     public void testLongRecursiveObject() {
         // D -> C -> B -> A -> D ...
         RecursiveBean ObjA = new RecursiveBean("ObjA");
@@ -3576,7 +3575,7 @@ public class JSONObjectTest {
         new JSONObject(ObjB);
         fail("Expected an exception");
     }
-    @Test(expected=JSONException.class)
+    @Test(expected=IllegalStateException.class)
     public void testRepeatObjectRecursive() {
         // C -> B -> A -> D -> C ...
         //        -> D -> C ...
@@ -3632,7 +3631,7 @@ public class JSONObjectTest {
                 j0, j1, j2, j3, j4
         )));
     }
-    @Test(expected=JSONException.class)
+    @Test(expected=IllegalStateException.class)
     public void testRecursiveEquals() {
         RecursiveBeanEquals a = new RecursiveBeanEquals("same");
         a.setRef(a);
@@ -3663,7 +3662,7 @@ public class JSONObjectTest {
     /**
     * Tests if calling JSONObject clear() method actually makes the JSONObject empty
     */
-    @Test(expected = JSONException.class)
+    @Test(expected = IllegalArgumentException.class)
     public void jsonObjectClearMethodTest() {
         //Adds random stuff to the JSONObject
         JSONObject jsonObject = new JSONObject();
@@ -3672,14 +3671,14 @@ public class JSONObjectTest {
         jsonObject.put("key3", new JSONObject());
         jsonObject.clear(); //Clears the JSONObject
         assertTrue("expected jsonObject.length() == 0", jsonObject.length() == 0); //Check if its length is 0
-        jsonObject.getInt("key1"); //Should throws org.json.JSONException: JSONObject["asd"] not found
+        jsonObject.getInt("key1"); //Should throws IllegalArgumentException: JSONObject["asd"] not found
         Util.checkJSONObjectMaps(jsonObject);
     }
 
     /**
     * Tests for stack overflow. See https://github.com/stleary/JSON-java/issues/654
     */
-    @Test(expected = JSONException.class)
+    @Test(expected = IllegalArgumentException.class)
     public void issue654StackOverflowInput() {
         //String base64Bytes ="eyJHWiI6Wy0wLTAse3t7e3t7e3t7e3t7e3t7e3t7e3t7e3t7e3t7e3t7e1stMC0wLHt7e3t7e3t7e3t7e3t7e3t7e3t7e3t7e3t7e3t7e3t7e3t7e3t7e3t7e3t7e3t7e3t7e3t7e3t7e3t7e3t7e3t7e3t7e3t7e3t7e3t7e3t7e3t7e3t7e3t7e3t7e3t7e3t7e3t7e3tbLTAtMCx7e3t7e3t7e3t7e3t7e3t7e3t7e3t7e3t7e3t7e3t7e3t7e3t7e3t7e3t7e3t7e3t7e3t7e3t7e3t7e3t7e3t7e3t7e3t7e3t7e3t7e3t7e3t7e3t7e3tbLTAtMCx7e3t7e3t7e3t7e3t7e3t7e3t7e3t7e3t7e3t7e3t7e3t7e3t7e3t7e3t7e3t7e3t7e3t7e3t7e3t7e3t7e3t7e3t7e3t7e3t7e3t7e3t7e3t7e3t7e3t7e3t7e3t7e3t7e3t7e3t7Wy0wLTAse3t7e3t7e3t7e3t7e3t7e3t7e3t7e3t7e3t7e3t7e3t7e3t7e3t7e3t7e3t7e3t7e3t7e3t7e3t7e3t7e3t7e3t7e3t7e3t7e3t7e3t7e3t7e3tbLTAtMCx7e3t7e3t7e3t7e3t7e3t7e3t7e3t7e3t7e3t7ewl7e3t7e3t7e3t7e3t7e3t7e3t7e3t7e3t7e3t7e3t7e3t7e3t7Wy0wLTAse3t7e3t7e3t7e3t7e3t7e3t7e3t7e3t7e3t7e3t7e3t7e3t7e3t7e3t7e3t7e3t7e1stMCkwLHt7e3t7e3t7e3t7e3t7e3t7e3t7e3t7e3t7e3t7e3t7e3t7e3t7e3t7e3t7e3t7e3t7e3t7e3t7e3t7e3t7e3t7e3t7e3t7e1stMC0wLHt7e3t7e3t7e3t7e3t7e3t7e3t7e3t7e3t7e3t7CXt7e3t7e3t7e3t7e3t7e3t7e3t7e3t7e3t7e3t7e3t7e3t7e3tbLTAtMCx7e3t7e3t7e3t7e3t7e3t7e3t7e3t7e3t7e3t7e3t7e3t7e3t7e3t7e3t7e3t7e3t7e3t7e3t7e3t7e3t7Wy0wLTAse3t7e3t7e3t7e3t7e3t7e3t7e3t7e3t7e3t7e3t7e3t7e3t7e3t7e3t7e3t7e3t7e3t7e3t7e3t7e3t7e3t7e3t7e3t7e3t7e3t7e3t7e3t7e3tbLTAtMCx7e3t7e3t7e3t7e3t7e3t7e3t7e3t7e3t7e3t7ewl7e3t7e3t7e3t7e3t7e3t7e3t7e3t7e3t7e3t7e3t7e3t7e3t7Wy0wLTAse3t7e3t7e3t7e3t7e3t7e3t7e3t7e3t7e3t7e3t7e3t7e3t7e3t7e3t7e3t7e3t7e1stMCkwLHt7e3t7e3t7e3t7e3t7e3t7e3t7e3t7e3t7e3t7e3t7e3t7e3t7e3t7e3t7e3t7e3t7e3t7e3t7e3t7e3t7e3t7e3t7e3t7e1stMC0wLHt7e3t7e3t7e3t7e3t7e3t7e3t7e3t7e3t7e3t7CXt7e3t7e3t7e3t7e3t7e3t7e3t7e3t7e3t7e3t7e3t7e3t7e3tbLTAtMCx7e3t7e3t7e3t7e3t7e3t7e3t7e3t7e3t7e3t7e3t7e3t7e3t7e3t7e3t7e3t7e3t7e3t7e3t7e3t7e3t7e3tbLTAtMCx7e3t7e3t7e3t7e3t7e3t7e3t7e3t7e3t7e3t7e1stMC0wLHt7e3t7e3t7e3t7e3t7e3t7e3t7e3t7e3t7e3t7e3t7e3t7e3t7e1stMC0wLHt7e3t7e3t7e3t7e3t7e3t7e3t7e3t7e3t7e3t7e3t7e3t7Wy0wLTAse3t7e3t7e3t7e3t7e3t7e3t7e3t7e3t7e3t7e3sJe3t7e3t7e3t7e3t7e3t7e3t7e3t7e3t7e3t7e3t7e3t7e3t7e1stMC0wLHt7e3t7e3t7e3t7e3t7e3t7e3t7e3t7e3t7e3t7e3t7e3t7e3t7e3t7e3t7e3t7e3tbLTApMCx7e3t7e3t7e3t7e3t7e3t7e3t7e3t7e3t7e3t7e3t7e3t7e3t7e3t7e3t7e3t7e3t7e3t7e3t7e3t7e3t7e3t7e3t7e3t7e3tbLTAtMCx7e3t7e3t7e3t7e3t7e3t7e3t7e3t7e3t7e3t7ewl7e3t7e3t7e3t7e3t7e3t7e3t7e3t7e3t7e3t7e3t7e3t7e3t7Wy0wLTAse3t7e3t7e3t7e3t7e3t7e3t7e3t7e3t7e3t7e3t7e3t7e3t7e3t7e3t7e3t7e3t7e3t7e3t7e3t7e3t7e1stMC0wLHt7e3t7e3t7e3t7e3t7e3t7e3t7e3t7e3t7e3t7e3t7e3t7e3t7e3t7e3t7e3t7e3t7e3t7e3t7e3t7e3t7e3t7e3t7e3t7e3t7e3t7e3t7e3t7Wy0wLTAse3t7e3t7e3t7e3t7e3t7e3t7e3t7e3t7e3t7e3sJe3t7e3t7e3t7e3t7e3t7e3t7e3t7e3t7e3t7e3t7e3t7e3t7e1stMC0wLHt7e3t7e3t7e3t7e3t7e3t7e3t7e3t7e3t7e3t7e3t7e3t7e3t7e3t7e3t7e3t7e3tbLTApMCx7e3t7e3t7e3t7e3t7e3t7e3t7e3t7e3t7e3t7e3t7e3t7e3t7e3t7e3t7e3t7e3t7e3t7e3t7e3t7e3t7e3t7e3t7e3t7e3tbLTAtMCx7e3t7e3t7e3t7e3t7e3t7e3t7e3t7e3t7Wy0wLTAse3t7e3t7e3t7e3t7e3t7e3t7e3t7e3t7e3t7e3t7e3t7e3t7e3t7e3t7e3t7e3t7e1stMCkwLHt7e3t7e3t7e3t7e3t7e3t7e3t7e3t7e3t7e3t7e3t7e3t7e3t7e3t7e3t7e3t7e3t7e3t7e3t7e3t7e3t7e3t7e3t7e3t7e1stMC0wLHt7e3t7e3t7e3t7e3t7e3t7e3t7e3t7e3t7e3t7CXt7e3t7e3t7e3t7e3t7e3t7e3t7e3t7e3t7e3t7e3t7e3t7e3tbLTAtMCx7e3t7e3t7e3t7e3t7e3t7e3t7e3t7e3t7e3t7e3t7e3t7e3t7e3t7e3t7e3t7e3t7e3t7e3t7e3t7e3t7Wy0wLTAse3t7e3t7e3t7e3t7e3t7e3t7e3t7e3t7e3t7e3t7e3t7e3t7e3t7e3t7e3t7e3t7e3t7e3t7e3t7e3t7e3t7e3t7e3t7e3t7e3t7e3t7e3t7e3tbLTAtMCx7e3t7e3t7e3t7e3t7e3t7e3t7e3t7e3t7e3t7ewl7e3t7e3t7e3t7e3t7e3t7e3t7e3t7e3t7e3t7e3t7e3t7e3t7Wy0wLTAse3t7e3t7e3t7e3t7e3t7e3t7e3t7e3t7e3t7e3t7e3t7e3t7e3t7e3t7e3t7e3t7e1stMCkwLHt7e3t7e3t7e3t7e3t7e3t7e3t7e3t7e3t7e3t7e3t7e3t7e3t7e3t7e3t7e3t7e3t7e3t7e3t7e3t7e3t7e3t7e3t7e3t7e1stMC0wLHt7e3t7e3t7e3t7e3t7e3t7e3t7e3t7e3t7e3t7CXt7e3t7e3t7e3t7e3t7e3t7e3t7e3t7e3t7e3t7e3t7e3t7e3tbLTAtMCx7e3t7e3t7e3t7e3t7e3t7e3t7e3t7e3t7e3t7e3t7e3t7e3t7e3t7e3t7e3t7e3t7e3t7e3t7e3t7e3t7e3tbLTAtMCx7e3t7e3t7e3t7e3t7e3t7e3t7e3t7e3t7e3t7e1stMC0wLHt7e3t7e3t7e3t7e3t7e3t7e3t7e3t7e3t7e3t7e3t7e3t7e3t7e1stMC0wLHt7e3t7e3t7e3t7e3t7e3t7e3t7e3t7e3t7e3t7e3t7e3t7Wy0wLTAse3t7e3t7e3t7e3t7e3t7e3t7e3t7e3t7e3t7e3sJe3t7e3t7e3t7e3t7e3t7e3t7e3t7e3t7e3t7e3t7e3t7e3t7e1stMC0wLHt7e3t7e3t7e3t7e3t7e3t7e3t7e3t7e3t7e3t7e3t7e3t7e3t7e3t7e3t7e3t7e3tbLTApMCx7e3t7e3t7e3t7e3t7e3t7e3t7e3t7e3t7e3t7e3t7e3t7e3t7e3t7e3t7e3t7e3t7e3t7e3t7e3t7e3t7e3t7e3t7e3t7e3tbLTAtMCx7e3t7e3t7e3t7e3t7e3t7e3t7e3t7e3t7e3t7ewl7e3t7e3t7e3t7e3t7e3t7e3t7e3t7e3t7e3t7e3t7e3t7e3t7Wy0wLTAse3t7e3t7e3t7e3t7e3t7e3t7e3t7e3t7e3t7e3t7e3t7e3t7e3t7e3t7e3t7e3t7e3t7e3t7e3t7e3t7e1stMC0wLHt7e3t7e3t7e3t7e3t7e3t7e3t7e3t7e3t7e3t7e3t7e3t7e3t7e3t7e3t7e3t7e3t7e3t7e3t7e3t7e3t7e3t7e3t7e3t7e3t7e3t7e3t7e3t7Wy0wLTAse3t7e3t7e3t7e3t7e3t7e3t7e3t7e3t7e3t7e3sJe3t7e3t7e3t7e3t7e3t7e3t7e3t7e3t7e3t7e3t7e3t7e3t7e1stMC0wLHt7e3t7e3t7e3t7e3t7e3t7e3t7e3t7e3t7e3t7e3t7e3t7e3t7e3t7e3t7e3t7e3tbLTApMCx7e3t7e3t7e3t7e3t7e3t7e3t7e3t7e3t7e3t7e3t7e3t7e3t7e3t7e3t7e3t7e3t7e3t7e3t7e3t7e3t7e3t7e3t7e3t7e3tbLTAtMCx7e3t7e3t7e3t7e3t7e3t7e3t7e3t7e3t7e3t7ewl7e3t7e3t7e3t7e3t7e3t7e3t7e3t7e3t7e3t7e3t7e3t7e3t7Wy0wLTAse3t7e3t7e3t7e3t7e3t7e3t7e3t7e3t7e3t7e3t7e3t7e3t7e3t7e3t7e3t7e3t7e3t7e3t7e3t7e3t7e3t7Wy0wLTAse3t7e3t7e3t7e3t7e3t7e3t7e3t7e3t7e3t7e3tbLTAtMCx7e3t7e3t7e3t7c3t7e3t7e3vPAAAAAAAAAHt7e3t7e3t7e3t7e3t7e3t7e3t7e1ste3t7e3t7e3t7e3t7e3t7e3t7e3t7CXt7e3t7e3t7e3t7e3t7e3t7e3t7e3t7e3t7e3t7e3t7e3t7e3tbLTAtMCx7e3t7e3t7e3t7e3t7e3t7e3t7e3t7e3t7e3t7e3t7e3t7e3t7e3t7e3t7e3t7e3t7e3t7e3t7e3t7e3t7e3tbLTAtMCx7e3t7e3t7e3t7e3t7e3t7e3t7e3t7e3t7e3t7e1stMC0wLHt7e3t7e3t7e3t7e3t7e3t7e88AAAAAAAAAe3t7e3t7e3t7e3t7e3t7e3t7e3t7Wy0wLTAse3t7e3t7e3t7e3t7e3t7e3t7e3t7e3t7e3t7e3t7e3t7e3t7f3syMv//e3t7e3t7e3t7e3t7e3sx//////8=";
         //String input = new String(java.util.Base64.getDecoder().decode(base64Bytes));
@@ -3693,7 +3692,7 @@ public class JSONObjectTest {
     /**
     * Tests for incorrect object/array nesting. See https://github.com/stleary/JSON-java/issues/654
     */
-    @Test(expected = JSONException.class)
+    @Test(expected = IllegalArgumentException.class)
     public void issue654IncorrectNestingNoKey1() {
         JSONObject json_input = new JSONObject("{{\"a\":0}}");
         assertNotNull(json_input);
@@ -3703,7 +3702,7 @@ public class JSONObjectTest {
     /**
     * Tests for incorrect object/array nesting. See https://github.com/stleary/JSON-java/issues/654
     */
-    @Test(expected = JSONException.class)
+    @Test(expected = IllegalArgumentException.class)
     public void issue654IncorrectNestingNoKey2() {
         JSONObject json_input = new JSONObject("{[\"a\"]}");
         assertNotNull(json_input);
@@ -3714,7 +3713,7 @@ public class JSONObjectTest {
     * Tests for stack overflow. See https://github.com/stleary/JSON-java/issues/654
     */
     @Ignore("This test relies on system constraints and may not always pass. See: https://github.com/stleary/JSON-java/issues/821")
-    @Test(expected = JSONException.class)
+    @Test(expected = IllegalStateException.class)
     public void issue654StackOverflowInputWellFormed() {
         //String input = new String(java.util.Base64.getDecoder().decode(base64Bytes));
         final InputStream resourceAsStream = JSONObjectTest.class.getClassLoader().getResourceAsStream("Issue654WellFormedObject.json");
@@ -3754,7 +3753,7 @@ public class JSONObjectTest {
             Map<String, Number> map = new HashMap<>();
             map.put("a", nonFinite);
 
-            assertThrows(JSONException.class, () -> new JSONObject(map));
+            assertThrows(IllegalArgumentException.class, () -> new JSONObject(map));
         }
     }
 
@@ -3762,11 +3761,11 @@ public class JSONObjectTest {
     public void issue713BeanConstructorWithNonFiniteNumbers() {
         for (Number nonFinite : NON_FINITE_NUMBERS) {
             GenericBean<Number> bean = new GenericBean<>(nonFinite);
-            assertThrows(JSONException.class, () -> new JSONObject(bean));
+            assertThrows(IllegalArgumentException.class, () -> new JSONObject(bean));
         }
     }
 
-    @Test(expected = JSONException.class)
+    @Test(expected = IllegalStateException.class)
     public void issue743SerializationMap() {
       HashMap<String, Object> map = new HashMap<>();
       map.put("t", map);
@@ -3774,7 +3773,7 @@ public class JSONObjectTest {
       String jsonString = object.toString();
     }
 
-    @Test(expected = JSONException.class)
+    @Test(expected = IllegalStateException.class)
     public void testCircularReferenceMultipleLevel() {
       HashMap<String, Object> inside = new HashMap<>();
       HashMap<String, Object> jsonObject = new HashMap<>();
@@ -3799,14 +3798,14 @@ public class JSONObjectTest {
       String jsonString = object.toString();
     }
 
-    @Test(expected = JSONException.class)
+    @Test(expected = IllegalStateException.class)
     public void issue743SerializationMapWith1001Objects() {
         HashMap<String, Object> map  = buildNestedMap(1001);
         JSONObject object = new JSONObject(map);
         String jsonString = object.toString();
     }
 
-    @Test(expected = JSONException.class)
+    @Test(expected = IllegalStateException.class)
     public void testCircleReferenceFirstLevel() {
         Map<Object, Object> jsonObject = new HashMap<>();
 
@@ -3826,8 +3825,8 @@ public class JSONObjectTest {
         new JSONObject(jsonObject, new JSONParserConfiguration().withMaxNestingDepth(99999));
     }
 
-    @Test(expected = JSONException.class)
-    public void testCircleReferenceMultiplyLevel_configured_expectedJSONException() {
+    @Test(expected = IllegalStateException.class)
+    public void testCircleReferenceMultiplyLevel_configured_expectedIllegalStateException() {
         Map<Object, Object> inside = new HashMap<>();
 
         Map<Object, Object> jsonObject = new HashMap<>();
@@ -3891,7 +3890,7 @@ public class JSONObjectTest {
         JSONParserConfiguration jsonParserConfiguration = new JSONParserConfiguration().withStrictMode();
         JSONTokener tokener = new JSONTokener("{\"key\":\"value\"}invalidCharacters", jsonParserConfiguration);
 
-        assertThrows(JSONException.class, () -> { new JSONObject(tokener); });
+        assertThrows(IllegalArgumentException.class, () -> { new JSONObject(tokener); });
     }
 
     @Test
@@ -3900,19 +3899,19 @@ public class JSONObjectTest {
         try{
             new JSONObject("{\"a\":True}", jsonParserConfiguration);
             fail("Expected an exception");
-        } catch (JSONException e) {
+        } catch (IllegalArgumentException e) {
             // No action, expected outcome
         }
         try{
             new JSONObject("{\"a\":TRUE}", jsonParserConfiguration);
             fail("Expected an exception");
-        } catch (JSONException e) {
+        } catch (IllegalArgumentException e) {
             // No action, expected outcome
         }
         try{
             new JSONObject("{\"a\":nUlL}", jsonParserConfiguration);
             fail("Expected an exception");
-        } catch (JSONException e) {
+        } catch (IllegalArgumentException e) {
             // No action, expected outcome
         }
     }
@@ -3925,19 +3924,19 @@ public class JSONObjectTest {
         try{
             new JSONObject("{true : 3}", jsonParserConfiguration);
             fail("Expected an exception");
-        } catch (JSONException e) {
+        } catch (IllegalArgumentException e) {
             // No action, expected outcome
         }
         try{
             new JSONObject("{TRUE : 3}", jsonParserConfiguration);
             fail("Expected an exception");
-        } catch (JSONException e) {
+        } catch (IllegalArgumentException e) {
             // No action, expected outcome
         }
         try{
             new JSONObject("{1 : 3}", jsonParserConfiguration);
             fail("Expected an exception");
-        } catch (JSONException e) {
+        } catch (IllegalArgumentException e) {
             // No action, expected outcome
         }
 
