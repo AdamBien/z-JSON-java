@@ -35,6 +35,8 @@ dependencies {
     testImplementation 'junit:junit:4.13.2'
     testImplementation 'com.jayway.jsonpath:json-path:2.9.0'
     testImplementation 'org.mockito:mockito-core:4.2.0'
+    testImplementation 'com.pholser:junit-quickcheck-core:1.0'
+    testImplementation 'com.pholser:junit-quickcheck-generators:1.0'
 }
 
 subprojects {
@@ -44,12 +46,13 @@ subprojects {
 group = 'org.json'
 version = 'v20251224-SNAPSHOT'
 description = 'JSON in Java'
-sourceCompatibility = '25'
 
 configurations.all {
 }
 
 java {
+    sourceCompatibility = JavaVersion.VERSION_25
+    targetCompatibility = JavaVersion.VERSION_25
     withSourcesJar()
     withJavadocJar()
 }
