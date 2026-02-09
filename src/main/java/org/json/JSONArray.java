@@ -6,7 +6,6 @@ Public Domain.
 
 import java.io.IOException;
 import java.io.UncheckedIOException;
-import java.io.Writer;
 import java.lang.reflect.Array;
 import java.math.BigDecimal;
 import java.math.BigInteger;
@@ -1666,30 +1665,29 @@ public class JSONArray implements Iterable<Object> {
      *         bracket)</small> and ending with <code>]</code>
      *         &nbsp;<small>(right bracket)</small>.
      */
-    @SuppressWarnings("resource")
     public String toString(int indentFactor) {
         // each value requires a comma, so multiply the count by 2
         // We don't want to oversize the initial capacity
         int initialSize = myArrayList.size() * 2;
-        Writer sw = new StringBuilderWriter(Math.max(initialSize, 16));
-        return this.write(sw, indentFactor, 0).toString();
+        var sb = new StringBuilder(Math.max(initialSize, 16));
+        return this.write(sb, indentFactor, 0).toString();
     }
 
     /**
-     * Write the contents of the JSONArray as JSON text to a writer. For
+     * Write the contents of the JSONArray as JSON text to an Appendable. For
      * compactness, no whitespace is added.
      * <p><b>
      * Warning: This method assumes that the data structure is acyclical.
      *</b>
-     * @param writer the writer object
-     * @return The writer.
+     * @param writer the appendable object
+     * @return The appendable.
      */
-    public Writer write(Writer writer) {
+    public Appendable write(Appendable writer) {
         return this.write(writer, 0, 0);
     }
 
     /**
-     * Write the contents of the JSONArray as JSON text to a writer.
+     * Write the contents of the JSONArray as JSON text to an Appendable.
      * 
      * <p>If <pre>{@code indentFactor > 0}</pre> and the {@link JSONArray} has only
      * one element, then the array will be output on a single line:
@@ -1713,14 +1711,14 @@ public class JSONArray implements Iterable<Object> {
      *            The number of spaces to add to each level of indentation.
      * @param indent
      *            The indentation of the top level.
-     * @return The writer.
+     * @return The appendable.
      */
     @SuppressWarnings("resource")
-    public Writer write(Writer writer, int indentFactor, int indent) {
+    public Appendable write(Appendable writer, int indentFactor, int indent) {
         try {
             boolean needsComma = false;
             int length = this.length();
-            writer.write('[');
+            writer.append('[');
 
             if (length == 1) {
                 writeArrayAttempt(writer, indentFactor, indent, 0);
@@ -1729,21 +1727,21 @@ public class JSONArray implements Iterable<Object> {
 
                 for (int i = 0; i < length; i += 1) {
                     if (needsComma) {
-                        writer.write(',');
+                        writer.append(',');
                     }
                     if (indentFactor > 0) {
-                        writer.write('\n');
+                        writer.append('\n');
                     }
                     JSONObject.indent(writer, newIndent);
                     writeArrayAttempt(writer, indentFactor, newIndent, i);
                     needsComma = true;
                 }
                 if (indentFactor > 0) {
-                    writer.write('\n');
+                    writer.append('\n');
                 }
                 JSONObject.indent(writer, indent);
             }
-            writer.write(']');
+            writer.append(']');
             return writer;
         } catch (IOException e) {
             throw new UncheckedIOException(e);
@@ -1761,7 +1759,7 @@ public class JSONArray implements Iterable<Object> {
      * @param i
      *            Index in array to be added
      */
-    private void writeArrayAttempt(Writer writer, int indentFactor, int indent, int i) {
+    private void writeArrayAttempt(Appendable writer, int indentFactor, int indent, int i) {
         try {
             JSONObject.writeValue(writer, this.myArrayList.get(i),
                     indentFactor, indent);

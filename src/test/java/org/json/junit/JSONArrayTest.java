@@ -31,7 +31,7 @@ import org.json.JSONObject;
 import org.json.JSONParserConfiguration;
 import org.json.JSONString;
 import org.json.JSONTokener;
-import org.json.ParserConfiguration;
+
 import org.json.junit.data.MyJsonString;
 import org.junit.Ignore;
 import org.junit.Test;
@@ -1454,7 +1454,7 @@ public class JSONArrayTest {
 
     @Test
     public void testRecursiveDepthAtPositionDefaultObject() {
-        HashMap<String, Object> map = JSONObjectTest.buildNestedMap(ParserConfiguration.DEFAULT_MAXIMUM_NESTING_DEPTH);
+        HashMap<String, Object> map = JSONObjectTest.buildNestedMap(JSONParserConfiguration.DEFAULT_MAXIMUM_NESTING_DEPTH);
         new JSONArray().put(0, map);
     }
 
@@ -1479,7 +1479,7 @@ public class JSONArrayTest {
 
     @Test
     public void testRecursiveDepthArrayForDefaultLevels() {
-        ArrayList<Object> array = buildNestedArray(ParserConfiguration.DEFAULT_MAXIMUM_NESTING_DEPTH);
+        ArrayList<Object> array = buildNestedArray(JSONParserConfiguration.DEFAULT_MAXIMUM_NESTING_DEPTH);
         new JSONArray(array, new JSONParserConfiguration());
     }
 

@@ -381,4 +381,24 @@ public class JSONWriter {
     public JSONWriter value(Object object) {
         return this.append(valueToString(object));
     }
+
+
+	/**
+	 * Create a JSONWriter backed by a StringBuilder.
+	 * The resulting writer's toString() produces the accumulated JSON text.
+	 *
+	 * @return a new JSONWriter instance
+	 */
+	public static JSONWriter create() {
+	    return new JSONWriter(new StringBuilder());
+	}
+
+	@Override
+	public String toString() {
+	    if (this.mode == 'd' && this.writer instanceof StringBuilder sb) {
+	        return sb.toString();
+	    }
+	    return null;
+	}
+
 }

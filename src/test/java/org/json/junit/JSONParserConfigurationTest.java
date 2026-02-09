@@ -47,7 +47,7 @@ public class JSONParserConfigurationTest {
     @Test
     public void maxNestingDepthIsCloned(){
         JSONParserConfiguration jsonParserConfiguration = new JSONParserConfiguration()
-                .<JSONParserConfiguration>withKeepStrings(true)
+                .withKeepStrings(true)
                 .withStrictMode(true);
 
         assertTrue(jsonParserConfiguration.isKeepStrings());

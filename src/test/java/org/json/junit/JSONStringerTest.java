@@ -16,7 +16,7 @@ import com.jayway.jsonpath.*;
 
 
 /**
- * Tests for JSON-Java JSONStringer and JSONWriter.
+ * Tests for JSON-Java JSONWriter.create() (formerly JSONStringer) and JSONWriter.
  */
 public class JSONStringerTest {
 
@@ -26,10 +26,10 @@ public class JSONStringerTest {
      */
     @Test
     public void nullKeyException() {
-        JSONStringer jsonStringer = new JSONStringer();
-        jsonStringer.object();
+        JSONWriter jsonWriter = JSONWriter.create();
+        jsonWriter.object();
         try {
-            jsonStringer.key(null);
+            jsonWriter.key(null);
             assertTrue("Expected an exception", false);
         } catch (IllegalArgumentException e) {
             assertTrue("Expected an exception message",
@@ -44,9 +44,9 @@ public class JSONStringerTest {
      */
     @Test
     public void outOfSequenceException() {
-        JSONStringer jsonStringer = new JSONStringer();
+        JSONWriter jsonWriter = JSONWriter.create();
         try {
-            jsonStringer.key("hi");
+            jsonWriter.key("hi");
             assertTrue("Expected an exception", false);
         } catch (IllegalStateException e) {
             assertTrue("Expected an exception message",
@@ -61,10 +61,10 @@ public class JSONStringerTest {
      */
     @Test
     public void missplacedArrayException() {
-        JSONStringer jsonStringer = new JSONStringer();
-        jsonStringer.object().endObject();
+        JSONWriter jsonWriter = JSONWriter.create();
+        jsonWriter.object().endObject();
         try {
-            jsonStringer.array();
+            jsonWriter.array();
             assertTrue("Expected an exception", false);
         } catch (IllegalStateException e) {
             assertTrue("Expected an exception message",
@@ -79,10 +79,10 @@ public class JSONStringerTest {
      */
     @Test
     public void missplacedEndArrayException() {
-        JSONStringer jsonStringer = new JSONStringer();
-        jsonStringer.object();
+        JSONWriter jsonWriter = JSONWriter.create();
+        jsonWriter.object();
         try {
-            jsonStringer.endArray();
+            jsonWriter.endArray();
             assertTrue("Expected an exception", false);
         } catch (IllegalStateException e) {
             assertTrue("Expected an exception message",
@@ -97,10 +97,10 @@ public class JSONStringerTest {
      */
     @Test
     public void missplacedEndObjectException() {
-        JSONStringer jsonStringer = new JSONStringer();
-        jsonStringer.array();
+        JSONWriter jsonWriter = JSONWriter.create();
+        jsonWriter.array();
         try {
-            jsonStringer.endObject();
+            jsonWriter.endObject();
             assertTrue("Expected an exception", false);
         } catch (IllegalStateException e) {
             assertTrue("Expected an exception message",
@@ -115,10 +115,10 @@ public class JSONStringerTest {
      */
     @Test
     public void missplacedObjectException() {
-        JSONStringer jsonStringer = new JSONStringer();
-        jsonStringer.object().endObject();
+        JSONWriter jsonWriter = JSONWriter.create();
+        jsonWriter.object().endObject();
         try {
-            jsonStringer.object();
+            jsonWriter.object();
             assertTrue("Expected an exception", false);
         } catch (IllegalStateException e) {
             assertTrue("Expected an exception message",
@@ -134,7 +134,7 @@ public class JSONStringerTest {
     @Test
     public void exceedNestDepthException() {
         try {
-            JSONStringer s = new JSONStringer();
+            JSONWriter s = JSONWriter.create();
             s.object().
             key("k").object().key("k").object().key("k").object().key("k").object().key("k").object().
             key("k").object().key("k").object().key("k").object().key("k").object().key("k").object().
@@ -223,22 +223,22 @@ public class JSONStringerTest {
     }
 
     /**
-     * Build a JSON doc using JSONString API calls,
+     * Build a JSON doc using JSONWriter API calls,
      * then convert to JSONObject
      */
     @Test
     public void simpleObjectString() {
-        JSONStringer jsonStringer = new JSONStringer();
-        jsonStringer.object();
-        jsonStringer.key("trueValue").value(true);
-        jsonStringer.key("falseValue").value(false);
-        jsonStringer.key("nullValue").value(null);
-        jsonStringer.key("stringValue").value("hello world!");
-        jsonStringer.key("complexStringValue").value("h\be\tllo w\u1234orld!");
-        jsonStringer.key("intValue").value(42);
-        jsonStringer.key("doubleValue").value(-23.45e67);
-        jsonStringer.endObject();
-        String str = jsonStringer.toString();
+        JSONWriter jsonWriter = JSONWriter.create();
+        jsonWriter.object();
+        jsonWriter.key("trueValue").value(true);
+        jsonWriter.key("falseValue").value(false);
+        jsonWriter.key("nullValue").value(null);
+        jsonWriter.key("stringValue").value("hello world!");
+        jsonWriter.key("complexStringValue").value("h\be\tllo w\u1234orld!");
+        jsonWriter.key("intValue").value(42);
+        jsonWriter.key("doubleValue").value(-23.45e67);
+        jsonWriter.endObject();
+        String str = jsonWriter.toString();
         JSONObject jsonObject = new JSONObject(str);
 
         // validate JSON content
@@ -254,21 +254,21 @@ public class JSONStringerTest {
     }
 
     /**
-     * Build a JSON doc using JSONString API calls,
+     * Build a JSON doc using JSONWriter API calls,
      * then convert to JSONArray
      */
     @Test
     public void simpleArrayString() {
-        JSONStringer jsonStringer = new JSONStringer();
-        jsonStringer.array();
-        jsonStringer.value(true);
-        jsonStringer.value(false);
-        jsonStringer.value(null);
-        jsonStringer.value("hello world!");
-        jsonStringer.value(42);
-        jsonStringer.value(-23.45e67);
-        jsonStringer.endArray();
-        String str = jsonStringer.toString();
+        JSONWriter jsonWriter = JSONWriter.create();
+        jsonWriter.array();
+        jsonWriter.value(true);
+        jsonWriter.value(false);
+        jsonWriter.value(null);
+        jsonWriter.value("hello world!");
+        jsonWriter.value(42);
+        jsonWriter.value(-23.45e67);
+        jsonWriter.endArray();
+        String str = jsonWriter.toString();
         JSONArray jsonArray = new JSONArray(str);
 
         // validate JSON content
@@ -283,14 +283,14 @@ public class JSONStringerTest {
     }
 
     /**
-     * Build a nested JSON doc using JSONString API calls, then convert to
+     * Build a nested JSON doc using JSONWriter API calls, then convert to
      * JSONObject. Will create a long cascade of output by reusing the
      * returned values..
      */
     @Test
     public void complexObjectString() {
-        JSONStringer jsonStringer = new JSONStringer();
-        jsonStringer.object().
+        JSONWriter jsonWriter = JSONWriter.create();
+        jsonWriter.object().
             key("trueValue").value(true).
             key("falseValue").value(false).
             key("nullValue").value(null).
@@ -321,7 +321,7 @@ public class JSONStringerTest {
             key("intValue").value(42).
             key("doubleValue").value(-23.45e67).
             endObject();
-        String str = jsonStringer.toString();
+        String str = jsonWriter.toString();
         JSONObject jsonObject = new JSONObject(str);
 
         // validate JSON content

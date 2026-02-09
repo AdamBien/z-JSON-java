@@ -7,7 +7,6 @@ Public Domain.
 import java.io.Closeable;
 import java.io.IOException;
 import java.io.UncheckedIOException;
-import java.io.Writer;
 import java.lang.reflect.Field;
 import java.lang.reflect.InvocationTargetException;
 import java.lang.reflect.Method;
@@ -2183,31 +2182,30 @@ public class JSONObject {
      *            A String
      * @return A String correctly formatted for insertion in a JSON text.
      */
-    @SuppressWarnings("resource")
     public static String quote(String string) {
         if (string == null || string.isEmpty()) {
             return "\"\"";
         }
-        var sw = new StringBuilderWriter(string.length() + 2);
+        var sb = new StringBuilder(string.length() + 2);
         try {
-            return quote(string, sw).toString();
+            return quote(string, sb).toString();
         } catch (IOException ignored) {
-            // will never happen - we are writing to a string writer
+            // will never happen - we are writing to a StringBuilder
             return "";
         }
     }
 
     /**
-     * Quotes a string and appends the result to a given Writer.
+     * Quotes a string and appends the result to a given Appendable.
      *
      * @param string The input string to be quoted.
-     * @param w      The Writer to which the quoted string will be appended.
-     * @return The same Writer instance after appending the quoted string.
-     * @throws IOException If an I/O error occurs while writing to the Writer.
+     * @param w      The Appendable to which the quoted string will be appended.
+     * @return The same Appendable instance after appending the quoted string.
+     * @throws IOException If an I/O error occurs while appending.
      */
-    public static Writer quote(String string, Writer w) throws IOException {
+    public static Appendable quote(String string, Appendable w) throws IOException {
         if (string == null || string.isEmpty()) {
-            w.write("\"\"");
+            w.append("\"\"");
             return w;
         }
 
@@ -2216,49 +2214,49 @@ public class JSONObject {
         int i;
         int len = string.length();
 
-        w.write('"');
+        w.append('"');
         for (i = 0; i < len; i += 1) {
             b = c;
             c = string.charAt(i);
             switch (c) {
             case '\\', '"' -> {
-                w.write('\\');
-                w.write(c);
+                w.append('\\');
+                w.append(c);
             }
             case '/' -> {
                 if (b == '<') {
-                    w.write('\\');
+                    w.append('\\');
                 }
-                w.write(c);
+                w.append(c);
             }
-            case '\b' -> w.write("\\b");
-            case '\t' -> w.write("\\t");
-            case '\n' -> w.write("\\n");
-            case '\f' -> w.write("\\f");
-            case '\r' -> w.write("\\r");
+            case '\b' -> w.append("\\b");
+            case '\t' -> w.append("\\t");
+            case '\n' -> w.append("\\n");
+            case '\f' -> w.append("\\f");
+            case '\r' -> w.append("\\r");
             default -> writeAsHex(w, c);
             }
         }
-        w.write('"');
+        w.append('"');
         return w;
     }
 
     /**
      * Convenience method to reduce cognitive complexity of quote()
-     * @param w      The Writer to which the quoted string will be appended.
+     * @param w      The Appendable to which the quoted string will be appended.
      * @param c      Character to write
      * @throws IOException
      */
-    private static void writeAsHex(Writer w, char c) throws IOException {
+    private static void writeAsHex(Appendable w, char c) throws IOException {
         String hhhh;
         if (c < ' ' || (c >= '\u0080' && c < '\u00a0')
                 || (c >= '\u2000' && c < '\u2100')) {
-            w.write("\\u");
+            w.append("\\u");
             hhhh = Integer.toHexString(c);
-            w.write("0000", 0, 4 - hhhh.length());
-            w.write(hhhh);
+            w.append("0000", 0, 4 - hhhh.length());
+            w.append(hhhh);
         } else {
-            w.write(c);
+            w.append(c);
         }
     }
 
@@ -2614,13 +2612,12 @@ public class JSONObject {
      * @throws IllegalArgumentException
      *             If the object contains an invalid number.
      */
-    @SuppressWarnings("resource")
     public String toString(int indentFactor) {
         // 6 characters are the minimum to serialise a key value pair e.g.: "k":1,
         // and we don't want to oversize the initial capacity
         int initialSize = map.size() * 6;
-        var w = new StringBuilderWriter(Math.max(initialSize, 16));
-        return this.write(w, indentFactor, 0).toString();
+        var sb = new StringBuilder(Math.max(initialSize, 16));
+        return this.write(sb, indentFactor, 0).toString();
     }
 
     /**
@@ -2741,24 +2738,24 @@ public class JSONObject {
     }
 
     /**
-     * Write the contents of the JSONObject as JSON text to a writer. For
+     * Write the contents of the JSONObject as JSON text to an Appendable. For
      * compactness, no whitespace is added.
      * <p><b>
      * Warning: This method assumes that the data structure is acyclical.
      * </b>
-     * @param writer the writer object
-     * @return The writer.
+     * @param writer the appendable object
+     * @return The appendable.
      * @throws IllegalStateException if a called function has an error
      */
-    public Writer write(Writer writer) {
+    public Appendable write(Appendable writer) {
         return this.write(writer, 0, 0);
     }
 
     @SuppressWarnings("resource")
-    static final Writer writeValue(Writer writer, Object value,
+    static final Appendable writeValue(Appendable writer, Object value,
             int indentFactor, int indent) throws IOException {
         if (value == null || value.equals(null)) {
-            writer.write("null");
+            writer.append("null");
         } else if (value instanceof JSONString) {
             // may throw an exception
             processJsonStringToWriteValue(writer, value);
@@ -2770,9 +2767,9 @@ public class JSONObject {
             // may throw an exception
             processNumberToWriteValue(writer, n);
         } else if (value instanceof Boolean) {
-            writer.write(value.toString());
+            writer.append(value.toString());
         } else if (value instanceof Enum<?> e) {
-            writer.write(quote(e.name()));
+            writer.append(quote(e.name()));
         } else if (value instanceof JSONObject jo) {
             jo.write(writer, indentFactor, indent);
         } else if (value instanceof JSONArray ja) {
@@ -2795,7 +2792,7 @@ public class JSONObject {
      * @param value     Value to be written
      * @throws IOException if something goes wrong
      */
-    private static void processJsonStringToWriteValue(Writer writer, Object value) throws IOException {
+    private static void processJsonStringToWriteValue(Appendable writer, Object value) throws IOException {
         // JSONString must be checked first, so it can overwrite behaviour of other types below
         Object o;
         try {
@@ -2803,7 +2800,7 @@ public class JSONObject {
         } catch (Exception e) {
             throw new IllegalStateException(e);
         }
-        writer.write(o != null ? o.toString() : quote(value.toString()));
+        writer.append(o != null ? o.toString() : quote(value.toString()));
     }
 
     /**
@@ -2812,11 +2809,11 @@ public class JSONObject {
      * @param value     Value to be written
      * @throws IOException if something goes wrong
      */
-    private static void processNumberToWriteValue(Writer writer, Number value) throws IOException {
+    private static void processNumberToWriteValue(Appendable writer, Number value) throws IOException {
         // not all Numbers may match actual JSON Numbers. i.e. fractions or Imaginary
         final String numberAsString = numberToString(value);
         if(NUMBER_PATTERN.matcher(numberAsString).matches()) {
-            writer.write(numberAsString);
+            writer.append(numberAsString);
         } else {
             // The Number value is not a valid JSON number.
             // Instead we will quote it as a string
@@ -2824,14 +2821,14 @@ public class JSONObject {
         }
     }
 
-    static final void indent(Writer writer, int indent) throws IOException {
+    static final void indent(Appendable writer, int indent) throws IOException {
         for (int i = 0; i < indent; i += 1) {
-            writer.write(' ');
+            writer.append(' ');
         }
     }
 
     /**
-     * Write the contents of the JSONObject as JSON text to a writer.
+     * Write the contents of the JSONObject as JSON text to an Appendable.
      *
      * <p>If <pre>{@code indentFactor > 0}</pre> and the {@link JSONObject}
      * has only one key, then the object will be output on a single line:
@@ -2853,31 +2850,31 @@ public class JSONObject {
      *            The number of spaces to add to each level of indentation.
      * @param indent
      *            The indentation of the top level.
-     * @return The writer.
+     * @return The appendable.
      * @throws UncheckedIOException if a called function has an error or a write error
      * occurs
      */
     @SuppressWarnings("resource")
-    public Writer write(Writer writer, int indentFactor, int indent) {
+    public Appendable write(Appendable writer, int indentFactor, int indent) {
         try {
             boolean needsComma = false;
             final int length = this.length();
-            writer.write('{');
+            writer.append('{');
 
             if (length == 1) {
             	final Entry<String,?> entry = this.entrySet().iterator().next();
                 final String key = entry.getKey();
-                writer.write(quote(key));
-                writer.write(':');
+                writer.append(quote(key));
+                writer.append(':');
                 if (indentFactor > 0) {
-                    writer.write(' ');
+                    writer.append(' ');
                 }
                 // might throw an exception
                 attemptWriteValue(writer, indentFactor, indent, entry, key);
             } else if (length != 0) {
                 writeContent(writer, indentFactor, indent, needsComma);
             }
-            writer.write('}');
+            writer.append('}');
             return writer;
         } catch (IOException exception) {
             throw new UncheckedIOException(exception);
@@ -2897,27 +2894,27 @@ public class JSONObject {
      * @throws IOException
      *            If something goes wrong
      */
-    private void writeContent(Writer writer, int indentFactor, int indent, boolean needsComma) throws IOException {
+    private void writeContent(Appendable writer, int indentFactor, int indent, boolean needsComma) throws IOException {
         final int newIndent = indent + indentFactor;
         for (final Entry<String,?> entry : this.entrySet()) {
             if (needsComma) {
-                writer.write(',');
+                writer.append(',');
             }
             if (indentFactor > 0) {
-                writer.write('\n');
+                writer.append('\n');
             }
             indent(writer, newIndent);
             final String key = entry.getKey();
-            writer.write(quote(key));
-            writer.write(':');
+            writer.append(quote(key));
+            writer.append(':');
             if (indentFactor > 0) {
-                writer.write(' ');
+                writer.append(' ');
             }
             attemptWriteValue(writer, indentFactor, newIndent, entry, key);
             needsComma = true;
         }
         if (indentFactor > 0) {
-            writer.write('\n');
+            writer.append('\n');
         }
         indent(writer, indent);
     }
@@ -2938,7 +2935,7 @@ public class JSONObject {
      * occurs
 
      */
-    private static void attemptWriteValue(Writer writer, int indentFactor, int indent, Entry<String, ?> entry, String key) {
+    private static void attemptWriteValue(Appendable writer, int indentFactor, int indent, Entry<String, ?> entry, String key) {
         try{
             writeValue(writer, entry.getValue(), indentFactor, indent);
         } catch (Exception e) {
