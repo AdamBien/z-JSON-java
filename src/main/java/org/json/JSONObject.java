@@ -4,21 +4,14 @@ package org.json;
 Public Domain.
 */
 
-import java.io.Closeable;
 import java.io.IOException;
 import java.io.UncheckedIOException;
-import java.lang.reflect.Field;
-import java.lang.reflect.InvocationTargetException;
-import java.lang.reflect.Method;
-import java.lang.reflect.Modifier;
+import java.lang.reflect.Array;
 import java.math.BigDecimal;
 import java.math.BigInteger;
 import java.util.*;
 import java.util.Map.Entry;
 import java.util.regex.Pattern;
-import java.lang.reflect.ParameterizedType;
-import java.lang.reflect.Type;
-import java.lang.reflect.GenericArrayType;
 
 /**
  * A JSONObject is an unordered collection of name/value pairs. Its external
@@ -81,34 +74,17 @@ public class JSONObject {
      */
     private static final class Null {
 
-        /**
-         * A Null object is equal to the null value and to itself.
-         *
-         * @param object
-         *            An object to test for nullness.
-         * @return true if the object parameter is the JSONObject.NULL object or
-         *         null.
-         */
         @Override
         @SuppressWarnings("lgtm[java/unchecked-cast-in-equals]")
         public boolean equals(Object object) {
             return object == null || object == this;
         }
-        /**
-         * A Null object is equal to the null value and to itself.
-         *
-         * @return always returns 0.
-         */
+
         @Override
         public int hashCode() {
             return 0;
         }
 
-        /**
-         * Get the "null" string value.
-         *
-         * @return The string "null".
-         */
         @Override
         public String toString() {
             return "null";
@@ -127,15 +103,6 @@ public class JSONObject {
     private final Map<String, Object> map;
 
     /**
-     * Retrieves the type of the underlying Map in this class.
-     *
-     * @return The class object representing the type of the underlying Map.
-     */
-    public Class<? extends Map> getMapType() {
-        return map.getClass();
-    }
-
-    /**
      * It is sometimes more convenient and less ambiguous to have a
      * <code>NULL</code> object than to use Java's <code>null</code> value.
      * <code>JSONObject.NULL.equals(null)</code> returns <code>true</code>.
@@ -144,46 +111,10 @@ public class JSONObject {
     public static final Object NULL = new Null();
 
     /**
-     * Set of method names that should be excluded when identifying record-style accessors.
-     * These are common bean/Object method names that are not property accessors.
-     */
-    private static final Set<String> EXCLUDED_RECORD_METHOD_NAMES = Set.of(
-            "get", "is", "set",
-            "toString", "hashCode", "equals", "clone",
-            "notify", "notifyAll", "wait"
-    );
-
-    /**
      * Construct an empty JSONObject.
      */
     public JSONObject() {
-        // HashMap is used on purpose to ensure that elements are unordered by
-        // the specification.
-        // JSON tends to be a portable transfer format to allows the container
-        // implementations to rearrange their items for a faster element
-        // retrieval based on associative access.
-        // Therefore, an implementation mustn't rely on the order of the item.
         this.map = new HashMap<>();
-    }
-
-    /**
-     * Construct a JSONObject from a subset of another JSONObject. An array of
-     * strings is used to identify the keys that should be copied. Missing keys
-     * are ignored.
-     *
-     * @param jo
-     *            A JSONObject.
-     * @param names
-     *            An array of strings.
-     */
-    public JSONObject(JSONObject jo, String ... names) {
-        this(names.length);
-        for (int i = 0; i < names.length; i += 1) {
-            try {
-                this.putOnce(names[i], jo.opt(names[i]));
-            } catch (Exception ignore) { // exception thrown for missing key
-            }
-        }
     }
 
     /**
@@ -224,14 +155,6 @@ public class JSONObject {
         }
     }
 
-    /**
-     * Parses entirety of JSON object
-     *
-     * @param jsonTokener Parses text as tokens
-     * @param jsonParserConfiguration Variable to pass parser custom configuration for json parsing.
-     * @param isInitial True if start of document, else false
-     * @return True if done building object, else false
-     */
     private boolean parseJSONObject(JSONTokener jsonTokener, JSONParserConfiguration jsonParserConfiguration, boolean isInitial) {
         Object obj;
         String key;
@@ -241,7 +164,7 @@ public class JSONObject {
         switch (c) {
             case 0 -> throw jsonTokener.syntaxError("A JSONObject text must end with '}'");
             case '}' -> {
-                if (isInitial && jsonParserConfiguration.isStrictMode() && jsonTokener.nextClean() != 0) {
+                if (isInitial && jsonParserConfiguration.strictMode() && jsonTokener.nextClean() != 0) {
                     throw jsonTokener.syntaxError("Strict mode error: Unparsed characters found at end of input text");
                 }
                 return true;
@@ -264,7 +187,7 @@ public class JSONObject {
         if (key != null) {
             // Check if key exists
             boolean keyExists = this.opt(key) != null;
-            if (keyExists && !jsonParserConfiguration.isOverwriteDuplicateKey()) {
+            if (keyExists && !jsonParserConfiguration.overwriteDuplicateKey()) {
                 throw jsonTokener.syntaxError("Duplicate key \"" + key + "\"");
             }
 
@@ -283,29 +206,19 @@ public class JSONObject {
         return doneParsing;
     }
 
-    /**
-     * Checks for valid end of key:value pair
-     * @param jsonTokener Parses text as tokens
-     * @param jsonParserConfiguration Variable to pass parser custom configuration for json parsing.
-     * @param isInitial True if end of JSON object, else false
-     * @return
-     */
     private static boolean parseEndOfKeyValuePair(JSONTokener jsonTokener, JSONParserConfiguration jsonParserConfiguration, boolean isInitial) {
         return switch (jsonTokener.nextClean()) {
             case ';' -> {
-                // In strict mode semicolon is not a valid separator
-                if (jsonParserConfiguration.isStrictMode()) {
+                if (jsonParserConfiguration.strictMode()) {
                     throw jsonTokener.syntaxError("Strict mode error: Invalid character ';' found");
                 }
                 yield false;
             }
             case ',' -> {
                 if (jsonTokener.nextClean() == '}') {
-                    // trailing commas are not allowed in strict mode
-                    if (jsonParserConfiguration.isStrictMode()) {
+                    if (jsonParserConfiguration.strictMode()) {
                         throw jsonTokener.syntaxError("Strict mode error: Expected another object element");
                     }
-                    // End of JSON object
                     yield true;
                 }
                 if (jsonTokener.end()) {
@@ -315,24 +228,17 @@ public class JSONObject {
                 yield false;
             }
             case '}' -> {
-                if (isInitial && jsonParserConfiguration.isStrictMode() && jsonTokener.nextClean() != 0) {
+                if (isInitial && jsonParserConfiguration.strictMode() && jsonTokener.nextClean() != 0) {
                     throw jsonTokener.syntaxError("Strict mode error: Unparsed characters found at end of input text");
                 }
-                // End of JSON object
                 yield true;
             }
             default -> throw jsonTokener.syntaxError("Expected a ',' or '}'");
         };
     }
 
-    /**
-     * Throws error if key violates strictMode
-     * @param jsonTokener Parses text as tokens
-     * @param jsonParserConfiguration Variable to pass parser custom configuration for json parsing.
-     * @param obj Value to be checked
-     */
     private static void checkKeyForStrictMode(JSONTokener jsonTokener, JSONParserConfiguration jsonParserConfiguration, Object obj) {
-        if (jsonParserConfiguration != null && jsonParserConfiguration.isStrictMode()) {
+        if (jsonParserConfiguration != null && jsonParserConfiguration.strictMode()) {
             if(obj instanceof Boolean) {
                 throw jsonTokener.syntaxError(String.format("Strict mode error: key '%s' cannot be boolean", obj.toString()));
             }
@@ -377,8 +283,8 @@ public class JSONObject {
      * Construct a JSONObject from a map with recursion depth.
      */
     private JSONObject(Map<?, ?> m, int recursionDepth, JSONParserConfiguration jsonParserConfiguration) {
-        if (recursionDepth > jsonParserConfiguration.getMaxNestingDepth()) {
-          throw new IllegalStateException("JSONObject has reached recursion depth limit of " + jsonParserConfiguration.getMaxNestingDepth());
+        if (recursionDepth > jsonParserConfiguration.maxNestingDepth()) {
+          throw new IllegalStateException("JSONObject has reached recursion depth limit of " + jsonParserConfiguration.maxNestingDepth());
         }
         if (m == null) {
             this.map = new HashMap<>();
@@ -389,78 +295,10 @@ public class JSONObject {
         	        throw new NullPointerException("Null key.");
         	    }
                 final Object value = e.getValue();
-                if (value != null || jsonParserConfiguration.isUseNativeNulls()) {
+                if (value != null || jsonParserConfiguration.useNativeNulls()) {
                     testValidity(value);
                     this.map.put(String.valueOf(e.getKey()), wrap(value, recursionDepth + 1, jsonParserConfiguration));
                 }
-            }
-        }
-    }
-
-    /**
-     * Construct a JSONObject from an Object using bean getters. It reflects on
-     * all of the public methods of the object. For each of the methods with no
-     * parameters and a name starting with <code>"get"</code> or
-     * <code>"is"</code> followed by an uppercase letter, the method is invoked,
-     * and a key and the value returned from the getter method are put into the
-     * new JSONObject.
-     * <p>
-     * The key is formed by removing the <code>"get"</code> or <code>"is"</code>
-     * prefix. If the second remaining character is not upper case, then the
-     * first character is converted to lower case.
-     * <p>
-     * Methods that are <code>static</code>, return <code>void</code>,
-     * have parameters, or are "bridge" methods, are ignored.
-     * <p>
-     * For example, if an object has a method named <code>"getName"</code>, and
-     * if the result of calling <code>object.getName()</code> is
-     * <code>"Larry Fine"</code>, then the JSONObject will contain
-     * <code>"name": "Larry Fine"</code>.
-     *
-     * @param bean
-     *            An object that has getter methods that should be used to make
-     *            a JSONObject.
-     * @throws IllegalArgumentException
-     *            If a getter returned a non-finite number.
-     */
-    public JSONObject(Object bean) {
-        this();
-        this.populateMap(bean, new JSONParserConfiguration());
-    }
-
-    public JSONObject(Object bean, JSONParserConfiguration jsonParserConfiguration) {
-        this();
-        this.populateMap(bean, jsonParserConfiguration);
-    }
-
-    private JSONObject(Object bean, Set<Object> objectsRecord) {
-        this();
-        this.populateMap(bean, objectsRecord, new JSONParserConfiguration());
-    }
-
-    /**
-     * Construct a JSONObject from an Object, using reflection to find the
-     * public members. The resulting JSONObject's keys will be the strings from
-     * the names array, and the values will be the field values associated with
-     * those keys in the object. If a key is not found or not visible, then it
-     * will not be copied into the new JSONObject.
-     *
-     * @param object
-     *            An object that has fields that should be used to make a
-     *            JSONObject.
-     * @param names
-     *            An array of strings, the names of the fields to be obtained
-     *            from the object.
-     */
-    public JSONObject(Object object, String ... names) {
-        this(names.length);
-        Class<?> c = object.getClass();
-        for (int i = 0; i < names.length; i += 1) {
-            String name = names[i];
-            try {
-                this.putOpt(name, c.getField(name).get(object));
-            } catch (Exception ignore) {
-                // if invalid, do not include key:value pair in JSONObject
             }
         }
     }
@@ -483,7 +321,6 @@ public class JSONObject {
 
     /**
      * Construct a JSONObject from a source JSON text string with custom json parse configurations.
-     * This is the most commonly used JSONObject constructor.
      *
      * @param source
      *            A string beginning with <code>{</code>&nbsp;<small>(left
@@ -500,151 +337,12 @@ public class JSONObject {
     }
 
     /**
-     * Construct a JSONObject from a ResourceBundle.
-     *
-     * @param baseName
-     *            The ResourceBundle base name.
-     * @param locale
-     *            The Locale to load the ResourceBundle for.
-     * @throws IllegalArgumentException
-     *             If any exceptions are detected.
-     */
-    public JSONObject(String baseName, Locale locale) {
-        this();
-        ResourceBundle bundle = ResourceBundle.getBundle(baseName, locale,
-                Thread.currentThread().getContextClassLoader());
-
-// Iterate through the keys in the bundle.
-
-        Enumeration<String> keys = bundle.getKeys();
-        while (keys.hasMoreElements()) {
-            Object key = keys.nextElement();
-            if (key != null) {
-
-// Go through the path, ensuring that there is a nested JSONObject for each
-// segment except the last. Add the value using the last segment's name into
-// the deepest nested JSONObject.
-
-                String[] path = ((String) key).split("\\.");
-                int last = path.length - 1;
-                JSONObject target = this;
-                for (int i = 0; i < last; i += 1) {
-                    String segment = path[i];
-                    JSONObject nextTarget = target.optJSONObject(segment);
-                    if (nextTarget == null) {
-                        nextTarget = new JSONObject();
-                        target.put(segment, nextTarget);
-                    }
-                    target = nextTarget;
-                }
-                target.put(path[last], bundle.getString((String) key));
-            }
-        }
-    }
-
-    /**
-     * Constructor to specify an initial capacity of the internal map. Useful for library
-     * internal calls where we know, or at least can best guess, how big this JSONObject
-     * will be.
+     * Constructor to specify an initial capacity of the internal map.
      *
      * @param initialCapacity initial capacity of the internal map.
      */
     protected JSONObject(int initialCapacity){
         this.map = new HashMap<>(initialCapacity);
-    }
-
-    /**
-     * Accumulate values under a key. It is similar to the put method except
-     * that if there is already an object stored under the key then a JSONArray
-     * is stored under the key to hold all of the accumulated values. If there
-     * is already a JSONArray, then the new value is appended to it. In
-     * contrast, the put method replaces the previous value.
-     *
-     * If only one value is accumulated that is not a JSONArray, then the result
-     * will be the same as using put. But if multiple values are accumulated,
-     * then the result will be like append.
-     *
-     * @param key
-     *            A key string.
-     * @param value
-     *            An object to be accumulated under the key.
-     * @return this.
-     * @throws IllegalArgumentException
-     *            If the value is non-finite number.
-     * @throws NullPointerException
-     *            If the key is <code>null</code>.
-     */
-    public JSONObject accumulate(String key, Object value) {
-        testValidity(value);
-        Object object = this.opt(key);
-        if (object == null) {
-            this.put(key,
-                    value instanceof JSONArray ? new JSONArray().put(value)
-                            : value);
-        } else if (object instanceof JSONArray ja) {
-            ja.put(value);
-        } else {
-            this.put(key, new JSONArray().put(object).put(value));
-        }
-        return this;
-    }
-
-    /**
-     * Append values to the array under a key. If the key does not exist in the
-     * JSONObject, then the key is put in the JSONObject with its value being a
-     * JSONArray containing the value parameter. If the key was already
-     * associated with a JSONArray, then the value parameter is appended to it.
-     *
-     * @param key
-     *            A key string.
-     * @param value
-     *            An object to be accumulated under the key.
-     * @return this.
-     * @throws IllegalArgumentException
-     *            If the value is non-finite number or if the current value associated with
-     *             the key is not a JSONArray.
-     * @throws NullPointerException
-     *            If the key is <code>null</code>.
-     */
-    public JSONObject append(String key, Object value) {
-        testValidity(value);
-        Object object = this.opt(key);
-        if (object == null) {
-            this.put(key, new JSONArray().put(value));
-        } else if (object instanceof JSONArray ja) {
-            this.put(key, ja.put(value));
-        } else {
-            throw wrongValueFormatException(key, "JSONArray", null, null);
-        }
-        return this;
-    }
-
-    /**
-     * Produce a string from a double. The string "null" will be returned if the
-     * number is not finite.
-     *
-     * @param d
-     *            A double.
-     * @return A String.
-     */
-    public static String doubleToString(double d) {
-        if (Double.isInfinite(d) || Double.isNaN(d)) {
-            return "null";
-        }
-
-        // Shave off trailing zeros and decimal point, if possible.
-        String string = Double.toString(d);
-        // idx = 0 case is covered by behavior of Double.toString()
-        if (string.indexOf('.') > 0 && string.indexOf('e') < 0
-                && string.indexOf('E') < 0) {
-            while (string.endsWith("0")) {
-                string = string.substring(0, string.length() - 1);
-            }
-            if (string.endsWith(".")) {
-                string = string.substring(0, string.length() - 1);
-            }
-        }
-        return string;
     }
 
     /**
@@ -665,31 +363,6 @@ public class JSONObject {
             throw new IllegalArgumentException("JSONObject[" + quote(key) + "] not found.");
         }
         return object;
-    }
-
-    /**
-     * Get the enum value associated with a key.
-     *
-     * @param <E>
-     *            Enum Type
-     * @param clazz
-     *           The type of enum to retrieve.
-     * @param key
-     *           A key string.
-     * @return The enum value associated with the key
-     * @throws IllegalArgumentException
-     *             if the key is not found or if the value cannot be converted
-     *             to an enum.
-     */
-    public <E extends Enum<E>> E getEnum(Class<E> clazz, String key) {
-        E val = optEnum(clazz, key);
-        if(val==null) {
-            // IllegalArgumentException should really take a throwable argument.
-            // If it did, I would re-implement this with the Enum.valueOf
-            // method and place any thrown exception in the IllegalArgumentException
-            throw wrongValueFormatException(key, "enum of type " + quote(clazz.getSimpleName()), opt(key), null);
-        }
-        return val;
     }
 
     /**
@@ -715,47 +388,6 @@ public class JSONObject {
     }
 
     /**
-     * Get the BigInteger value associated with a key.
-     *
-     * @param key
-     *            A key string.
-     * @return The numeric value.
-     * @throws IllegalArgumentException
-     *             if the key is not found or if the value cannot
-     *             be converted to BigInteger.
-     */
-    public BigInteger getBigInteger(String key) {
-        Object object = this.get(key);
-        BigInteger ret = objectToBigInteger(object, null);
-        if (ret != null) {
-            return ret;
-        }
-        throw wrongValueFormatException(key, "BigInteger", object, null);
-    }
-
-    /**
-     * Get the BigDecimal value associated with a key. If the value is float or
-     * double, the {@link BigDecimal#BigDecimal(double)} constructor will
-     * be used. See notes on the constructor for conversion issues that may
-     * arise.
-     *
-     * @param key
-     *            A key string.
-     * @return The numeric value.
-     * @throws IllegalArgumentException
-     *             if the key is not found or if the value
-     *             cannot be converted to BigDecimal.
-     */
-    public BigDecimal getBigDecimal(String key) {
-        Object object = this.get(key);
-        BigDecimal ret = objectToBigDecimal(object, null);
-        if (ret != null) {
-            return ret;
-        }
-        throw wrongValueFormatException(key, "BigDecimal", object, null);
-    }
-
-    /**
      * Get the double value associated with a key.
      *
      * @param key
@@ -774,50 +406,6 @@ public class JSONObject {
             return Double.parseDouble(object.toString());
         } catch (Exception e) {
             throw wrongValueFormatException(key, "double", object, e);
-        }
-    }
-
-    /**
-     * Get the float value associated with a key.
-     *
-     * @param key
-     *            A key string.
-     * @return The numeric value.
-     * @throws IllegalArgumentException
-     *             if the key is not found or if the value is not a Number
-     *             object and cannot be converted to a number.
-     */
-    public float getFloat(String key) {
-        final Object object = this.get(key);
-        if(object instanceof Number n) {
-            return n.floatValue();
-        }
-        try {
-            return Float.parseFloat(object.toString());
-        } catch (Exception e) {
-            throw wrongValueFormatException(key, "float", object, e);
-        }
-    }
-
-    /**
-     * Get the Number value associated with a key.
-     *
-     * @param key
-     *            A key string.
-     * @return The numeric value.
-     * @throws IllegalArgumentException
-     *             if the key is not found or if the value is not a Number
-     *             object and cannot be converted to a number.
-     */
-    public Number getNumber(String key) {
-        Object object = this.get(key);
-        try {
-            if (object instanceof Number n) {
-                return n;
-            }
-            return stringToNumber(object.toString());
-        } catch (Exception e) {
-            throw wrongValueFormatException(key, "number", object, e);
         }
     }
 
@@ -914,30 +502,6 @@ public class JSONObject {
     }
 
     /**
-     * Get an array of public field names from an Object.
-     *
-     * @param object
-     *            object to read
-     * @return An array of field names, or null if there are no names.
-     */
-    public static String[] getNames(Object object) {
-        if (object == null) {
-            return null;
-        }
-        Class<?> klass = object.getClass();
-        Field[] fields = klass.getFields();
-        int length = fields.length;
-        if (length == 0) {
-            return null;
-        }
-        var names = new String[length];
-        for (int i = 0; i < length; i += 1) {
-            names[i] = fields[i].getName();
-        }
-        return names;
-    }
-
-    /**
      * Get the string associated with a key.
      *
      * @param key
@@ -963,43 +527,6 @@ public class JSONObject {
      */
     public boolean has(String key) {
         return this.map.containsKey(key);
-    }
-
-    /**
-     * Increment a property of a JSONObject. If there is no such property,
-     * create one with a value of 1 (Integer). If there is such a property, and if it is
-     * an Integer, Long, Double, Float, BigInteger, or BigDecimal then add one to it.
-     * No overflow bounds checking is performed, so callers should initialize the key
-     * prior to this call with an appropriate type that can handle the maximum expected
-     * value.
-     *
-     * @param key
-     *            A key string.
-     * @return this.
-     * @throws IllegalStateException
-     *             If there is already a property with this name that is not an
-     *             Integer, Long, Double, or Float.
-     */
-    public JSONObject increment(String key) {
-        Object value = this.opt(key);
-        if (value == null) {
-            this.put(key, 1);
-        } else if (value instanceof Integer i) {
-            this.put(key, i.intValue() + 1);
-        } else if (value instanceof Long l) {
-            this.put(key, l.longValue() + 1L);
-        } else if (value instanceof BigInteger bi) {
-            this.put(key, bi.add(BigInteger.ONE));
-        } else if (value instanceof Float f) {
-            this.put(key, f.floatValue() + 1.0f);
-        } else if (value instanceof Double d) {
-            this.put(key, d.doubleValue() + 1.0d);
-        } else if (value instanceof BigDecimal bd) {
-            this.put(key, bd.add(BigDecimal.ONE));
-        } else {
-            throw new IllegalStateException("Unable to increment [" + quote(key) + "].");
-        }
-        return this;
     }
 
     /**
@@ -1082,20 +609,6 @@ public class JSONObject {
     }
 
     /**
-     * Produce a JSONArray containing the names of the elements of this
-     * JSONObject.
-     *
-     * @return A JSONArray containing the key strings, or null if the JSONObject
-     *        is empty.
-     */
-    public JSONArray names() {
-    	if(this.map.isEmpty()) {
-    		return null;
-    	}
-        return new JSONArray(this.map.keySet());
-    }
-
-    /**
      * Produce a string from a Number.
      *
      * @param number
@@ -1112,7 +625,6 @@ public class JSONObject {
 
         // Shave off trailing zeros and decimal point, if possible.
         String string = number.toString();
-        // idx = 0 case is covered by behavior of .toString()
         if (string.indexOf('.') > 0 && string.indexOf('e') < 0
                 && string.indexOf('E') < 0) {
             while (string.endsWith("0")) {
@@ -1134,55 +646,6 @@ public class JSONObject {
      */
     public Object opt(String key) {
         return key == null ? null : this.map.get(key);
-    }
-
-    /**
-     * Get the enum value associated with a key.
-     *
-     * @param <E>
-     *            Enum Type
-     * @param clazz
-     *            The type of enum to retrieve.
-     * @param key
-     *            A key string.
-     * @return The enum value associated with the key or null if not found
-     */
-    public <E extends Enum<E>> E optEnum(Class<E> clazz, String key) {
-        return this.optEnum(clazz, key, null);
-    }
-
-    /**
-     * Get the enum value associated with a key.
-     *
-     * @param <E>
-     *            Enum Type
-     * @param clazz
-     *            The type of enum to retrieve.
-     * @param key
-     *            A key string.
-     * @param defaultValue
-     *            The default in case the value is not found
-     * @return The enum value associated with the key or defaultValue
-     *            if the value is not found or cannot be assigned to <code>clazz</code>
-     */
-    public <E extends Enum<E>> E optEnum(Class<E> clazz, String key, E defaultValue) {
-        try {
-            Object val = this.opt(key);
-            if (NULL.equals(val)) {
-                return defaultValue;
-            }
-            if (clazz.isAssignableFrom(val.getClass())) {
-                // we just checked it!
-                @SuppressWarnings("unchecked")
-                E myE = (E) val;
-                return myE;
-            }
-            return Enum.valueOf(clazz, val.toString());
-        } catch (IllegalArgumentException e) {
-            return defaultValue;
-        } catch (NullPointerException e) {
-            return defaultValue;
-        }
     }
 
     /**
@@ -1217,179 +680,7 @@ public class JSONObject {
             return b.booleanValue();
         }
         try {
-            // we'll use the get anyway because it does string conversion.
             return this.getBoolean(key);
-        } catch (Exception e) {
-            return defaultValue;
-        }
-    }
-
-    /**
-     * Get an optional boolean object associated with a key. It returns false if there
-     * is no such key, or if the value is not Boolean.TRUE or the String "true".
-     *
-     * @param key
-     *            A key string.
-     * @return The truth.
-     */
-    public Boolean optBooleanObject(String key) {
-        return this.optBooleanObject(key, false);
-    }
-
-    /**
-     * Get an optional boolean object associated with a key. It returns the
-     * defaultValue if there is no such key, or if it is not a Boolean or the
-     * String "true" or "false" (case insensitive).
-     *
-     * @param key
-     *            A key string.
-     * @param defaultValue
-     *            The default.
-     * @return The truth.
-     */
-    public Boolean optBooleanObject(String key, Boolean defaultValue) {
-        Object val = this.opt(key);
-        if (NULL.equals(val)) {
-            return defaultValue;
-        }
-        if (val instanceof Boolean b){
-            return b.booleanValue();
-        }
-        try {
-            // we'll use the get anyway because it does string conversion.
-            return this.getBoolean(key);
-        } catch (Exception e) {
-            return defaultValue;
-        }
-    }
-
-    /**
-     * Get an optional BigDecimal associated with a key, or the defaultValue if
-     * there is no such key or if its value is not a number. If the value is a
-     * string, an attempt will be made to evaluate it as a number. If the value
-     * is float or double, then the {@link BigDecimal#BigDecimal(double)}
-     * constructor will be used. See notes on the constructor for conversion
-     * issues that may arise.
-     *
-     * @param key
-     *            A key string.
-     * @param defaultValue
-     *            The default.
-     * @return An object which is the value.
-     */
-    public BigDecimal optBigDecimal(String key, BigDecimal defaultValue) {
-        Object val = this.opt(key);
-        return objectToBigDecimal(val, defaultValue);
-    }
-
-    /**
-     * @param val value to convert
-     * @param defaultValue default value to return is the conversion doesn't work or is null.
-     * @return BigDecimal conversion of the original value, or the defaultValue if unable
-     *          to convert.
-     */
-    static BigDecimal objectToBigDecimal(Object val, BigDecimal defaultValue) {
-        return objectToBigDecimal(val, defaultValue, true);
-    }
-
-    /**
-     * @param val value to convert
-     * @param defaultValue default value to return is the conversion doesn't work or is null.
-     * @param exact When <code>true</code>, then {@link Double} and {@link Float} values will be converted exactly.
-     *      When <code>false</code>, they will be converted to {@link String} values before converting to {@link BigDecimal}.
-     * @return BigDecimal conversion of the original value, or the defaultValue if unable
-     *          to convert.
-     */
-    static BigDecimal objectToBigDecimal(Object val, BigDecimal defaultValue, boolean exact) {
-        if (NULL.equals(val)) {
-            return defaultValue;
-        }
-        if (val instanceof BigDecimal bd){
-            return bd;
-        }
-        if (val instanceof BigInteger bi){
-            return new BigDecimal(bi);
-        }
-        if (val instanceof Double || val instanceof Float){
-            if (!numberIsFinite((Number)val)) {
-                return defaultValue;
-            }
-            if (exact) {
-                return new BigDecimal(((Number)val).doubleValue());
-            }
-            // use the string constructor so that we maintain "nice" values for doubles and floats
-            // the double constructor will translate doubles to "exact" values instead of the likely
-            // intended representation
-            return new BigDecimal(val.toString());
-        }
-        if (val instanceof Long || val instanceof Integer
-                || val instanceof Short || val instanceof Byte){
-            return new BigDecimal(((Number) val).longValue());
-        }
-        // don't check if it's a string in case of unchecked Number subclasses
-        try {
-            return new BigDecimal(val.toString());
-        } catch (Exception e) {
-            return defaultValue;
-        }
-    }
-
-    /**
-     * Get an optional BigInteger associated with a key, or the defaultValue if
-     * there is no such key or if its value is not a number. If the value is a
-     * string, an attempt will be made to evaluate it as a number.
-     *
-     * @param key
-     *            A key string.
-     * @param defaultValue
-     *            The default.
-     * @return An object which is the value.
-     */
-    public BigInteger optBigInteger(String key, BigInteger defaultValue) {
-        Object val = this.opt(key);
-        return objectToBigInteger(val, defaultValue);
-    }
-
-    /**
-     * @param val value to convert
-     * @param defaultValue default value to return is the conversion doesn't work or is null.
-     * @return BigInteger conversion of the original value, or the defaultValue if unable
-     *          to convert.
-     */
-    static BigInteger objectToBigInteger(Object val, BigInteger defaultValue) {
-        if (NULL.equals(val)) {
-            return defaultValue;
-        }
-        if (val instanceof BigInteger bi){
-            return bi;
-        }
-        if (val instanceof BigDecimal bd){
-            return bd.toBigInteger();
-        }
-        if (val instanceof Double || val instanceof Float){
-            if (!numberIsFinite((Number)val)) {
-                return defaultValue;
-            }
-            return BigDecimal.valueOf(((Number) val).doubleValue()).toBigInteger();
-        }
-        if (val instanceof Long || val instanceof Integer
-                || val instanceof Short || val instanceof Byte){
-            return BigInteger.valueOf(((Number) val).longValue());
-        }
-        // don't check if it's a string in case of unchecked Number subclasses
-        try {
-            /**
-             * the other opt functions handle implicit conversions, i.e.
-             * jo.put("double",1.1d);
-             * jo.optInt("double"); -- will return 1, not an error
-             * this conversion to BigDecimal then to BigInteger is to maintain
-             * that type cast support that may truncate the decimal.
-             */
-            final String valStr = val.toString();
-            if(isDecimalNotation(valStr)) {
-                return new BigDecimal(valStr).toBigInteger();
-            }
-            return new BigInteger(valStr);
         } catch (Exception e) {
             return defaultValue;
         }
@@ -1420,107 +711,18 @@ public class JSONObject {
      * @return An object which is the value.
      */
     public double optDouble(String key, double defaultValue) {
-        Number val = this.optNumber(key);
-        if (val == null) {
+        Object val = this.opt(key);
+        if (NULL.equals(val)) {
             return defaultValue;
         }
-        return val.doubleValue();
-    }
-
-    /**
-     * Get an optional Double object associated with a key, or NaN if there is no such
-     * key or if its value is not a number. If the value is a string, an attempt
-     * will be made to evaluate it as a number.
-     *
-     * @param key
-     *            A string which is the key.
-     * @return An object which is the value.
-     */
-    public Double optDoubleObject(String key) {
-        return this.optDoubleObject(key, Double.NaN);
-    }
-
-    /**
-     * Get an optional Double object associated with a key, or the defaultValue if
-     * there is no such key or if its value is not a number. If the value is a
-     * string, an attempt will be made to evaluate it as a number.
-     *
-     * @param key
-     *            A key string.
-     * @param defaultValue
-     *            The default.
-     * @return An object which is the value.
-     */
-    public Double optDoubleObject(String key, Double defaultValue) {
-        Number val = this.optNumber(key);
-        if (val == null) {
+        if (val instanceof Number n) {
+            return n.doubleValue();
+        }
+        try {
+            return stringToNumber(val.toString()).doubleValue();
+        } catch (Exception e) {
             return defaultValue;
         }
-        return val.doubleValue();
-    }
-
-    /**
-     * Get the optional float value associated with an index. NaN is returned
-     * if there is no value for the index, or if the value is not a number and
-     * cannot be converted to a number.
-     *
-     * @param key
-     *            A key string.
-     * @return The value.
-     */
-    public float optFloat(String key) {
-        return this.optFloat(key, Float.NaN);
-    }
-
-    /**
-     * Get the optional float value associated with an index. The defaultValue
-     * is returned if there is no value for the index, or if the value is not a
-     * number and cannot be converted to a number.
-     *
-     * @param key
-     *            A key string.
-     * @param defaultValue
-     *            The default value.
-     * @return The value.
-     */
-    public float optFloat(String key, float defaultValue) {
-        Number val = this.optNumber(key);
-        if (val == null) {
-            return defaultValue;
-        }
-        return val.floatValue();
-    }
-
-    /**
-     * Get the optional Float object associated with an index. NaN is returned
-     * if there is no value for the index, or if the value is not a number and
-     * cannot be converted to a number.
-     *
-     * @param key
-     *            A key string.
-     * @return The object.
-     */
-    public Float optFloatObject(String key) {
-        return this.optFloatObject(key, Float.NaN);
-    }
-
-    /**
-     * Get the optional Float object associated with an index. The defaultValue
-     * is returned if there is no value for the index, or if the value is not a
-     * number and cannot be converted to a number.
-     *
-     * @param key
-     *            A key string.
-     * @param defaultValue
-     *            The default object.
-     * @return The object.
-     */
-    public Float optFloatObject(String key, Float defaultValue) {
-        Number val = this.optNumber(key);
-        if (val == null) {
-            return defaultValue;
-        }
-        return val.floatValue();
     }
 
     /**
@@ -1548,43 +750,18 @@ public class JSONObject {
      * @return An object which is the value.
      */
     public int optInt(String key, int defaultValue) {
-        final Number val = this.optNumber(key, null);
-        if (val == null) {
+        Object val = this.opt(key);
+        if (NULL.equals(val)) {
             return defaultValue;
         }
-        return val.intValue();
-    }
-
-    /**
-     * Get an optional Integer object associated with a key, or zero if there is no
-     * such key or if the value is not a number. If the value is a string, an
-     * attempt will be made to evaluate it as a number.
-     *
-     * @param key
-     *            A key string.
-     * @return An object which is the value.
-     */
-    public Integer optIntegerObject(String key) {
-        return this.optIntegerObject(key, 0);
-    }
-
-    /**
-     * Get an optional Integer object associated with a key, or the default if there
-     * is no such key or if the value is not a number. If the value is a string,
-     * an attempt will be made to evaluate it as a number.
-     *
-     * @param key
-     *            A key string.
-     * @param defaultValue
-     *            The default.
-     * @return An object which is the value.
-     */
-    public Integer optIntegerObject(String key, Integer defaultValue) {
-        final Number val = this.optNumber(key, null);
-        if (val == null) {
+        if (val instanceof Number n) {
+            return n.intValue();
+        }
+        try {
+            return stringToNumber(val.toString()).intValue();
+        } catch (Exception e) {
             return defaultValue;
         }
-        return val.intValue();
     }
 
     /**
@@ -1664,84 +841,15 @@ public class JSONObject {
      * @return An object which is the value.
      */
     public long optLong(String key, long defaultValue) {
-        final Number val = this.optNumber(key, null);
-        if (val == null) {
-            return defaultValue;
-        }
-
-        return val.longValue();
-    }
-
-    /**
-     * Get an optional Long object associated with a key, or zero if there is no
-     * such key or if the value is not a number. If the value is a string, an
-     * attempt will be made to evaluate it as a number.
-     *
-     * @param key
-     *            A key string.
-     * @return An object which is the value.
-     */
-    public Long optLongObject(String key) {
-        return this.optLongObject(key, 0L);
-    }
-
-    /**
-     * Get an optional Long object associated with a key, or the default if there
-     * is no such key or if the value is not a number. If the value is a string,
-     * an attempt will be made to evaluate it as a number.
-     *
-     * @param key
-     *            A key string.
-     * @param defaultValue
-     *            The default.
-     * @return An object which is the value.
-     */
-    public Long optLongObject(String key, Long defaultValue) {
-        final Number val = this.optNumber(key, null);
-        if (val == null) {
-            return defaultValue;
-        }
-
-        return val.longValue();
-    }
-
-    /**
-     * Get an optional {@link Number} value associated with a key, or <code>null</code>
-     * if there is no such key or if the value is not a number. If the value is a string,
-     * an attempt will be made to evaluate it as a number ({@link BigDecimal}). This method
-     * would be used in cases where type coercion of the number value is unwanted.
-     *
-     * @param key
-     *            A key string.
-     * @return An object which is the value.
-     */
-    public Number optNumber(String key) {
-        return this.optNumber(key, null);
-    }
-
-    /**
-     * Get an optional {@link Number} value associated with a key, or the default if there
-     * is no such key or if the value is not a number. If the value is a string,
-     * an attempt will be made to evaluate it as a number. This method
-     * would be used in cases where type coercion of the number value is unwanted.
-     *
-     * @param key
-     *            A key string.
-     * @param defaultValue
-     *            The default.
-     * @return An object which is the value.
-     */
-    public Number optNumber(String key, Number defaultValue) {
         Object val = this.opt(key);
         if (NULL.equals(val)) {
             return defaultValue;
         }
-        if (val instanceof Number n){
-            return n;
+        if (val instanceof Number n) {
+            return n.longValue();
         }
-
         try {
-            return stringToNumber(val.toString());
+            return stringToNumber(val.toString()).longValue();
         } catch (Exception e) {
             return defaultValue;
         }
@@ -1776,208 +884,6 @@ public class JSONObject {
     }
 
     /**
-     * Populates the internal map of the JSONObject with the bean properties. The
-     * bean can not be recursive.
-     *
-     * @see JSONObject#JSONObject(Object)
-     *
-     * @param bean
-     *            the bean
-     * @throws IllegalArgumentException
-     *            If a getter returned a non-finite number.
-     */
-    private void populateMap(Object bean, JSONParserConfiguration jsonParserConfiguration) {
-        populateMap(bean, Collections.newSetFromMap(new IdentityHashMap<Object, Boolean>()), jsonParserConfiguration);
-    }
-
-    /**
-     * Convert a bean into a json object
-     * @param bean object tobe converted
-     * @param objectsRecord set of all objects for this method
-     * @param jsonParserConfiguration json parser settings
-     */
-    private void populateMap(Object bean, Set<Object> objectsRecord, JSONParserConfiguration jsonParserConfiguration) {
-        Class<?> klass = bean.getClass();
-
-        // If klass is a System class then set includeSuperClass to false.
-        
-        // Check if this is a Java record type
-        boolean isRecord = isRecordType(klass);
-
-        Method[] methods = getMethods(klass);
-        for (final Method method : methods) {
-            if (isValidMethod(method)) {
-                final String key = getKeyNameFromMethod(method, isRecord);
-                if (key != null && !key.isEmpty()) {
-                    processMethod(bean, objectsRecord, jsonParserConfiguration, method, key);
-                }
-            }
-        }
-    }
-
-    /**
-     * Processes method into json object entry if appropriate
-     * @param bean object being processed (owns the method)
-     * @param objectsRecord set of all objects for this method
-     * @param jsonParserConfiguration json parser settings
-     * @param method method being processed
-     * @param key name of the method
-     */
-    private void processMethod(Object bean, Set<Object> objectsRecord, JSONParserConfiguration jsonParserConfiguration,
-                               Method method, String key) {
-        try {
-            final Object result = method.invoke(bean);
-            if (result != null || jsonParserConfiguration.isUseNativeNulls()) {
-                // check cyclic dependency and throw error if needed
-                // the wrap and populateMap combination method is
-                // itself DFS recursive
-                if (objectsRecord.contains(result)) {
-                    throw recursivelyDefinedObjectException(key);
-                }
-
-                objectsRecord.add(result);
-
-                testValidity(result);
-                this.map.put(key, wrap(result, objectsRecord));
-
-                objectsRecord.remove(result);
-
-                closeClosable(result);
-            }
-        } catch (IllegalAccessException ignore) {
-            // ignore exception
-        } catch (InvocationTargetException ignore) {
-            // ignore exception
-        }
-    }
-
-    /**
-     * Checks if a class is a Java record type.
-     * This uses reflection to check for the isRecord() method which was introduced in Java 16.
-     * This approach works even when running on Java 6+ JVM.
-     * 
-     * @param klass the class to check
-     * @return true if the class is a record type, false otherwise
-     */
-    private static boolean isRecordType(Class<?> klass) {
-        try {
-            // Use reflection to check if Class has an isRecord() method (Java 16+)
-            // This allows the code to compile on Java 6 while still detecting records at runtime
-            Method isRecordMethod = Class.class.getMethod("isRecord");
-            return (Boolean) isRecordMethod.invoke(klass);
-        } catch (NoSuchMethodException e) {
-            // isRecord() method doesn't exist - we're on Java < 16
-            return false;
-        } catch (Exception e) {
-            // Any other reflection error - assume not a record
-            return false;
-        }
-    }
-
-    /**
-     * This is a convenience method to simplify populate maps
-     * @param klass the name of the object being checked
-     * @return methods of klass
-     */
-    private static Method[] getMethods(Class<?> klass) {
-        boolean includeSuperClass = klass.getClassLoader() != null;
-
-        return includeSuperClass ? klass.getMethods() : klass.getDeclaredMethods();
-    }
-
-    private static boolean isValidMethodName(String name) {
-        return !"getClass".equals(name) 
-                && !"getDeclaringClass".equals(name);
-    }
-
-    private static String getKeyNameFromMethod(Method method, boolean isRecordType) {
-        String key;
-        var name = method.getName();
-        if (name.startsWith("get") && name.length() > 3) {
-            key = name.substring(3);
-        } else if (name.startsWith("is") && name.length() > 2) {
-            key = name.substring(2);
-        } else {
-            if (isRecordType && isRecordStyleAccessor(name, method)) {
-                return name;
-            }
-            return null;
-        }
-        if (key.isEmpty() || Character.isLowerCase(key.charAt(0))) {
-            return null;
-        }
-        if (key.length() == 1) {
-            key = key.toLowerCase(Locale.ROOT);
-        } else if (!Character.isUpperCase(key.charAt(1))) {
-            key = key.substring(0, 1).toLowerCase(Locale.ROOT) + key.substring(1);
-        }
-        return key;
-    }
-
-    /**
-     * Checks if a method is a record-style accessor.
-     * Record accessors have lowercase names without get/is prefixes and are not inherited from standard Java classes.
-     * 
-     * @param methodName the name of the method
-     * @param method the method to check
-     * @return true if this is a record-style accessor, false otherwise
-     */
-    private static boolean isRecordStyleAccessor(String methodName, Method method) {
-        if (methodName.isEmpty() || !Character.isLowerCase(methodName.charAt(0))) {
-            return false;
-        }
-        
-        // Exclude common bean/Object method names
-        if (EXCLUDED_RECORD_METHOD_NAMES.contains(methodName)) {
-            return false;
-        }
-        
-        Class<?> declaringClass = method.getDeclaringClass();
-        if (declaringClass == null || declaringClass == Object.class) {
-            return false;
-        }
-        
-        if (Enum.class.isAssignableFrom(declaringClass) || Number.class.isAssignableFrom(declaringClass)) {
-            return false;
-        }
-        
-        String className = declaringClass.getName();
-        return !className.startsWith("java.") && !className.startsWith("javax.");
-    }
-
-    /**
-     * Checks if the method is valid for the {@link #populateMap(Object, Set, JSONParserConfiguration)} use case
-     * @param method the Method to check
-     * @return true, if valid, false otherwise.
-     */
-    private static boolean isValidMethod(Method method) {
-        final int modifiers = method.getModifiers();
-        return Modifier.isPublic(modifiers)
-                && !Modifier.isStatic(modifiers)
-                && method.getParameterTypes().length == 0
-                && !method.isBridge()
-                && method.getReturnType() != Void.TYPE
-                && isValidMethodName(method.getName());
-    }
-
-    /**
-     * calls {@link Closeable#close()} on the input, if it is an instance of Closable.
-     * @param input the input to close, if possible.
-     */
-    private static void closeClosable(Object input) {
-        // we don't use the result anywhere outside of wrap
-        // if it's a resource we should be sure to close it
-        // after calling toString
-        if (input instanceof Closeable c) {
-            try {
-                c.close();
-            } catch (IOException ignore) {
-                // close has failed; best effort has been made
-            }
-        }
-    }
-
-    /**
      * Put a key/boolean pair in the JSONObject.
      *
      * @param key
@@ -1985,8 +891,6 @@ public class JSONObject {
      * @param value
      *            A boolean which is the value.
      * @return this.
-     * @throws IllegalArgumentException
-     *            If the value is non-finite number.
      * @throws NullPointerException
      *            If the key is <code>null</code>.
      */
@@ -2054,8 +958,6 @@ public class JSONObject {
      * @param value
      *            An int which is the value.
      * @return this.
-     * @throws IllegalArgumentException
-     *            If the value is non-finite number.
      * @throws NullPointerException
      *            If the key is <code>null</code>.
      */
@@ -2071,8 +973,6 @@ public class JSONObject {
      * @param value
      *            A long which is the value.
      * @return this.
-     * @throws IllegalArgumentException
-     *            If the value is non-finite number.
      * @throws NullPointerException
      *            If the key is <code>null</code>.
      */
@@ -2129,29 +1029,6 @@ public class JSONObject {
 
     /**
      * Put a key/value pair in the JSONObject, but only if the key and the value
-     * are both non-null, and only if there is not already a member with that
-     * name.
-     *
-     * @param key
-     *            key to insert into
-     * @param value
-     *            value to insert
-     * @return this.
-     * @throws IllegalArgumentException
-     *             if the key is a duplicate
-     */
-    public JSONObject putOnce(String key, Object value) {
-        if (key != null && value != null) {
-            if (this.opt(key) != null) {
-                throw new IllegalArgumentException("Duplicate key \"" + key + "\"");
-            }
-            return this.put(key, value);
-        }
-        return this;
-    }
-
-    /**
-     * Put a key/value pair in the JSONObject, but only if the key and the value
      * are both non-null.
      *
      * @param key
@@ -2195,14 +1072,6 @@ public class JSONObject {
         }
     }
 
-    /**
-     * Quotes a string and appends the result to a given Appendable.
-     *
-     * @param string The input string to be quoted.
-     * @param w      The Appendable to which the quoted string will be appended.
-     * @return The same Appendable instance after appending the quoted string.
-     * @throws IOException If an I/O error occurs while appending.
-     */
     public static Appendable quote(String string, Appendable w) throws IOException {
         if (string == null || string.isEmpty()) {
             w.append("\"\"");
@@ -2241,12 +1110,6 @@ public class JSONObject {
         return w;
     }
 
-    /**
-     * Convenience method to reduce cognitive complexity of quote()
-     * @param w      The Appendable to which the quoted string will be appended.
-     * @param c      Character to write
-     * @throws IOException
-     */
     private static void writeAsHex(Appendable w, char c) throws IOException {
         String hhhh;
         if (c < ' ' || (c >= '\u0080' && c < '\u00a0')
@@ -2273,117 +1136,6 @@ public class JSONObject {
     }
 
     /**
-     * Determine if two JSONObjects are similar.
-     * They must contain the same set of names which must be associated with
-     * similar values.
-     *
-     * @param other The other JSONObject
-     * @return true if they are equal
-     */
-    public boolean similar(Object other) {
-        try {
-            if (!(other instanceof JSONObject jo)) {
-                return false;
-            }
-            if (!this.keySet().equals(jo.keySet())) {
-                return false;
-            }
-            return checkSimilarEntries(jo);
-        } catch (Exception e) {
-            return false;
-        }
-    }
-
-    private boolean checkSimilarEntries(JSONObject other) {
-        for (final Entry<String,?> entry : this.entrySet()) {
-            String name = entry.getKey();
-            Object valueThis = entry.getValue();
-            Object valueOther = other.get(name);
-            if(valueThis == valueOther) {
-                continue;
-            }
-            if(valueThis == null) {
-                return false;
-            }
-
-            if (!checkObjectType(valueThis, valueOther)) {
-                return false;
-            }
-        }
-        return true;
-    }
-
-    /**
-     * Convenience function. Compares types of two objects.
-     * @param valueThis     Object whose type is being checked
-     * @param valueOther    Reference object
-     * @return  true if match, else false
-     */
-    private boolean checkObjectType(Object valueThis, Object valueOther) {
-        if (valueThis instanceof JSONObject jo) {
-            return jo.similar(valueOther);
-        } else if (valueThis instanceof JSONArray ja) {
-            return ja.similar(valueOther);
-        } else if (valueThis instanceof Number nThis && valueOther instanceof Number nOther) {
-            return isNumberSimilar(nThis, nOther);
-        } else if (valueThis instanceof JSONString jsThis && valueOther instanceof JSONString jsOther) {
-            return jsThis.toJSONString().equals(jsOther.toJSONString());
-        } else if (!valueThis.equals(valueOther)) {
-            return false;
-        }
-        return true;
-    }
-
-    /**
-     * Compares two numbers to see if they are similar.
-     *
-     * If either of the numbers are Double or Float instances, then they are checked to have
-     * a finite value. If either value is not finite (NaN or &#177;infinity), then this
-     * function will always return false. If both numbers are finite, they are first checked
-     * to be the same type and implement {@link Comparable}. If they do, then the actual
-     * {@link Comparable#compareTo(Object)} is called. If they are not the same type, or don't
-     * implement Comparable, then they are converted to {@link BigDecimal}s. Finally the
-     * BigDecimal values are compared using {@link BigDecimal#compareTo(BigDecimal)}.
-     *
-     * @param l the Left value to compare. Can not be <code>null</code>.
-     * @param r the right value to compare. Can not be <code>null</code>.
-     * @return true if the numbers are similar, false otherwise.
-     */
-    static boolean isNumberSimilar(Number l, Number r) {
-        if (!numberIsFinite(l) || !numberIsFinite(r)) {
-            // non-finite numbers are never similar
-            return false;
-        }
-
-        // if the classes are the same and implement Comparable
-        // then use the built in compare first.
-        if(l.getClass().equals(r.getClass()) && l instanceof Comparable c) {
-            @SuppressWarnings({ "rawtypes", "unchecked" })
-            int compareTo = c.compareTo(r);
-            return compareTo==0;
-        }
-
-        // BigDecimal should be able to handle all of our number types that we support through
-        // documentation. Convert to BigDecimal first, then use the Compare method to
-        // decide equality.
-        final BigDecimal lBigDecimal = objectToBigDecimal(l, null, false);
-        final BigDecimal rBigDecimal = objectToBigDecimal(r, null, false);
-        if (lBigDecimal == null || rBigDecimal == null) {
-            return false;
-        }
-        return lBigDecimal.compareTo(rBigDecimal) == 0;
-    }
-
-    private static boolean numberIsFinite(Number n) {
-        if (n instanceof Double d && (d.isInfinite() || d.isNaN())) {
-            return false;
-        } else if (n instanceof Float f && (f.isInfinite() || f.isNaN())) {
-            return false;
-        }
-        return true;
-    }
-
-    /**
      * Tests if the value should be tried as a decimal. It makes no test if there are actual digits.
      *
      * @param val value to test
@@ -2404,8 +1156,6 @@ public class JSONObject {
      * @throws NullPointerException
      *             Thrown if the string is null.
      */
-    // Changes to this method must be copied to the corresponding method in
-    // the XML class to keep full support for Android
     public static Object stringToValue(String string) {
         if ("".equals(string)) {
             return string;
@@ -2421,11 +1171,6 @@ public class JSONObject {
         if ("null".equalsIgnoreCase(string)) {
             return JSONObject.NULL;
         }
-
-        /*
-         * If it might be a number, try converting it. If a number cannot be
-         * produced, then the value will just be a string.
-         */
 
         char initial = string.charAt(0);
         if ((initial >= '0' && initial <= '9') || initial == '-') {
@@ -2445,8 +1190,7 @@ public class JSONObject {
      *
      * @param val value to convert
      * @return Number representation of the value.
-     * @throws NumberFormatException thrown if the value is not a valid number. A public
-     *      caller should catch this and wrap it in a {@link IllegalArgumentException} if applicable.
+     * @throws NumberFormatException thrown if the value is not a valid number.
      */
     protected static Number stringToNumber(final String val) throws NumberFormatException {
         char initial = val.charAt(0);
@@ -2457,14 +1201,6 @@ public class JSONObject {
             }
             // block items like 00 01 etc. Java number parsers treat these as Octal.
             checkForInvalidNumberFormat(val, initial);
-            // integer representation.
-            // This will narrow any values to the smallest reasonable Object representation
-            // (Integer, Long, or BigInteger)
-
-            // BigInteger down conversion: We use a similar bitLength compare as
-            // BigInteger#intValueExact uses. Increases GC, but objects hold
-            // only what they need. i.e. Less runtime overhead if the value is
-            // long lived.
             var bi = new BigInteger(val);
             if(bi.bitLength() <= 31){
                 return Integer.valueOf(bi.intValue());
@@ -2477,12 +1213,6 @@ public class JSONObject {
         throw new NumberFormatException("val ["+val+"] is not a valid number.");
     }
 
-    /**
-     * Convenience function. Block items like 00 01 etc. Java number parsers treat these as Octal.
-     * @param val value to convert
-     * @param initial first char of val
-     * @throws exceptions if numbers are formatted incorrectly
-     */
     private static void checkForInvalidNumberFormat(String val, char initial) {
         if(initial == '0' && val.length() > 1) {
             char at1 = val.charAt(1);
@@ -2498,16 +1228,7 @@ public class JSONObject {
         }
     }
 
-    /**
-     * Convenience function. Handles val if it is a number
-     * @param val value to convert
-     * @param initial first char of val
-     * @return val as a BigDecimal
-     */
     private static Number getNumber(String val, char initial) {
-        // Use a BigDecimal all the time so we keep the original
-        // representation. BigDecimal doesn't support -0.0, ensure we
-        // keep that by forcing a decimal.
         try {
             var bd = new BigDecimal(val);
             if(initial == '-' && BigDecimal.ZERO.compareTo(bd)==0) {
@@ -2515,7 +1236,6 @@ public class JSONObject {
             }
             return bd;
         } catch (NumberFormatException retryAsDouble) {
-            // this is to support "Hex Floats" like this: 0x1.0P-1074
             try {
                 Double d = Double.valueOf(val);
                 if(d.isNaN() || d.isInfinite()) {
@@ -2542,26 +1262,13 @@ public class JSONObject {
         }
     }
 
-    /**
-     * Produce a JSONArray containing the values of the members of this
-     * JSONObject.
-     *
-     * @param names
-     *            A JSONArray containing a list of key strings. This determines
-     *            the sequence of the values in the result.
-     * @return A JSONArray of values.
-     * @throws IllegalArgumentException
-     *             If any of the values are non-finite numbers.
-     */
-    public JSONArray toJSONArray(JSONArray names) {
-        if (names == null || names.isEmpty()) {
-            return null;
+    private static boolean numberIsFinite(Number n) {
+        if (n instanceof Double d && (d.isInfinite() || d.isNaN())) {
+            return false;
+        } else if (n instanceof Float f && (f.isInfinite() || f.isNaN())) {
+            return false;
         }
-        var ja = new JSONArray();
-        for (int i = 0; i < names.length(); i += 1) {
-            ja.put(this.opt(names.getString(i)));
-        }
-        return ja;
+        return true;
     }
 
     /**
@@ -2613,8 +1320,6 @@ public class JSONObject {
      *             If the object contains an invalid number.
      */
     public String toString(int indentFactor) {
-        // 6 characters are the minimum to serialise a key value pair e.g.: "k":1,
-        // and we don't want to oversize the initial capacity
         int initialSize = map.size() * 6;
         var sb = new StringBuilder(Math.max(initialSize, 16));
         return this.write(sb, indentFactor, 0).toString();
@@ -2645,10 +1350,6 @@ public class JSONObject {
      *             If the value is or contains an invalid number.
      */
     public static String valueToString(Object value) {
-    	// moves the implementation to JSONWriter as:
-    	// 1. It makes more sense to be part of the writer class
-    	// 2. For Android support this method is not available. By implementing it in the Writer
-    	//    Android users can use the writer with the built in Android JSONObject implementation.
         return JSONWriter.valueToString(value);
     }
 
@@ -2665,16 +1366,11 @@ public class JSONObject {
      * @return The wrapped value
      */
     public static Object wrap(Object object) {
-        return wrap(object, null);
+        return wrap(object, 0, new JSONParserConfiguration());
     }
 
     /**
-     * Wrap an object, if necessary. If the object is <code>null</code>, return the NULL
-     * object. If it is an array or collection, wrap it in a JSONArray. If it is
-     * a map, wrap it in a JSONObject. If it is a standard property (Double,
-     * String, et al) then it is already wrapped. Otherwise, if it comes from
-     * one of the java packages, turn it into a string. And if it doesn't, try
-     * to wrap it in a JSONObject. If the wrapping fails, then null is returned.
+     * Wrap an object, if necessary, with recursion depth tracking.
      *
      * @param object
      *            The object to wrap
@@ -2685,20 +1381,12 @@ public class JSONObject {
      * @return The wrapped value
      */
     static Object wrap(Object object, int recursionDepth, JSONParserConfiguration jsonParserConfiguration) {
-      return wrap(object, null, recursionDepth, jsonParserConfiguration);
-    }
-
-    private static Object wrap(Object object, Set<Object> objectsRecord) {
-      return wrap(object, objectsRecord, 0, new JSONParserConfiguration());
-    }
-
-    private static Object wrap(Object object, Set<Object> objectsRecord, int recursionDepth, JSONParserConfiguration jsonParserConfiguration) {
         try {
             if (NULL.equals(object)) {
                 return NULL;
             }
             if (object instanceof JSONObject || object instanceof JSONArray
-                    || object instanceof JSONString || object instanceof String
+                    || object instanceof String
                     || object instanceof Byte || object instanceof Character
                     || object instanceof Short || object instanceof Integer
                     || object instanceof Long || object instanceof Boolean
@@ -2712,23 +1400,17 @@ public class JSONObject {
                 return new JSONArray(coll, recursionDepth, jsonParserConfiguration);
             }
             if (object.getClass().isArray()) {
-                return new JSONArray(object);
+                int length = Array.getLength(object);
+                var ja = new JSONArray(length);
+                for (int i = 0; i < length; i++) {
+                    ja.put(wrap(Array.get(object, i), recursionDepth + 1, jsonParserConfiguration));
+                }
+                return ja;
             }
             if (object instanceof Map<?, ?> map) {
                 return new JSONObject(map, recursionDepth, jsonParserConfiguration);
             }
-            Package objectPackage = object.getClass().getPackage();
-            String objectPackageName = objectPackage != null ? objectPackage
-                    .getName() : "";
-            if (objectPackageName.startsWith("java.")
-                    || objectPackageName.startsWith("javax.")
-                    || object.getClass().getClassLoader() == null) {
-                return object.toString();
-            }
-            if (objectsRecord != null) {
-                return new JSONObject(object, objectsRecord);
-            }
-            return new JSONObject(object);
+            return object.toString();
         }
         catch (RuntimeException exception) {
             throw exception;
@@ -2745,7 +1427,6 @@ public class JSONObject {
      * </b>
      * @param writer the appendable object
      * @return The appendable.
-     * @throws IllegalStateException if a called function has an error
      */
     public Appendable write(Appendable writer) {
         return this.write(writer, 0, 0);
@@ -2756,15 +1437,10 @@ public class JSONObject {
             int indentFactor, int indent) throws IOException {
         if (value == null || value.equals(null)) {
             writer.append("null");
-        } else if (value instanceof JSONString) {
-            // may throw an exception
-            processJsonStringToWriteValue(writer, value);
         } else if (value instanceof String) {
-            // assuming most values are Strings, so testing it early
             quote(value.toString(), writer);
             return writer;
         } else if (value instanceof Number n) {
-            // may throw an exception
             processNumberToWriteValue(writer, n);
         } else if (value instanceof Boolean) {
             writer.append(value.toString());
@@ -2779,44 +1455,23 @@ public class JSONObject {
         } else if (value instanceof Collection<?> coll) {
             new JSONArray(coll).write(writer, indentFactor, indent);
         } else if (value.getClass().isArray()) {
-            new JSONArray(value).write(writer, indentFactor, indent);
+            int length = Array.getLength(value);
+            var ja = new JSONArray(length);
+            for (int i = 0; i < length; i++) {
+                ja.put(wrap(Array.get(value, i)));
+            }
+            ja.write(writer, indentFactor, indent);
         } else {
             quote(value.toString(), writer);
         }
         return writer;
     }
 
-    /**
-     * Convenience function to reduce cog complexity of calling method; writes value if string is valid
-     * @param writer    Object doing the writing
-     * @param value     Value to be written
-     * @throws IOException if something goes wrong
-     */
-    private static void processJsonStringToWriteValue(Appendable writer, Object value) throws IOException {
-        // JSONString must be checked first, so it can overwrite behaviour of other types below
-        Object o;
-        try {
-            o = ((JSONString) value).toJSONString();
-        } catch (Exception e) {
-            throw new IllegalStateException(e);
-        }
-        writer.append(o != null ? o.toString() : quote(value.toString()));
-    }
-
-    /**
-     * Convenience function to reduce cog complexity of calling method; writes value if number is valid
-     * @param writer    Object doing the writing
-     * @param value     Value to be written
-     * @throws IOException if something goes wrong
-     */
     private static void processNumberToWriteValue(Appendable writer, Number value) throws IOException {
-        // not all Numbers may match actual JSON Numbers. i.e. fractions or Imaginary
         final String numberAsString = numberToString(value);
         if(NUMBER_PATTERN.matcher(numberAsString).matches()) {
             writer.append(numberAsString);
         } else {
-            // The Number value is not a valid JSON number.
-            // Instead we will quote it as a string
             quote(numberAsString, writer);
         }
     }
@@ -2830,16 +1485,6 @@ public class JSONObject {
     /**
      * Write the contents of the JSONObject as JSON text to an Appendable.
      *
-     * <p>If <pre>{@code indentFactor > 0}</pre> and the {@link JSONObject}
-     * has only one key, then the object will be output on a single line:
-     * <pre>{@code {"key": 1}}</pre>
-     *
-     * <p>If an object has 2 or more keys, then it will be output across
-     * multiple lines: <pre>{@code {
-     *  "key1": 1,
-     *  "key2": "value 2",
-     *  "key3": 3
-     * }}</pre>
      * <p><b>
      * Warning: This method assumes that the data structure is acyclical.
      * </b>
@@ -2851,8 +1496,6 @@ public class JSONObject {
      * @param indent
      *            The indentation of the top level.
      * @return The appendable.
-     * @throws UncheckedIOException if a called function has an error or a write error
-     * occurs
      */
     @SuppressWarnings("resource")
     public Appendable write(Appendable writer, int indentFactor, int indent) {
@@ -2869,7 +1512,6 @@ public class JSONObject {
                 if (indentFactor > 0) {
                     writer.append(' ');
                 }
-                // might throw an exception
                 attemptWriteValue(writer, indentFactor, indent, entry, key);
             } else if (length != 0) {
                 writeContent(writer, indentFactor, indent, needsComma);
@@ -2881,19 +1523,6 @@ public class JSONObject {
         }
     }
 
-    /**
-     * Convenience function. Writer attempts to write formatted content
-     * @param writer
-     *            Writes the serialized JSON
-     * @param indentFactor
-     *            The number of spaces to add to each level of indentation.
-     * @param indent
-     *            The indentation of the top level.
-     * @param needsComma
-     *            Boolean flag indicating a comma is needed
-     * @throws IOException
-     *            If something goes wrong
-     */
     private void writeContent(Appendable writer, int indentFactor, int indent, boolean needsComma) throws IOException {
         final int newIndent = indent + indentFactor;
         for (final Entry<String,?> entry : this.entrySet()) {
@@ -2919,22 +1548,6 @@ public class JSONObject {
         indent(writer, indent);
     }
 
-    /**
-     * Convenience function. Writer attempts to write a value.
-     * @param writer
-     *            Writes the serialized JSON
-     * @param indentFactor
-     *            The number of spaces to add to each level of indentation.
-     * @param indent
-     *            The indentation of the top level.
-     * @param entry
-     *            Contains the value being written
-     * @param key
-     *            Identifies the value
-     * @throws IllegalStateException if a called function has an error or a write error
-     * occurs
-
-     */
     private static void attemptWriteValue(Appendable writer, int indentFactor, int indent, Entry<String, ?> entry, String key) {
         try{
             writeValue(writer, entry.getValue(), indentFactor, indent);
@@ -2970,25 +1583,16 @@ public class JSONObject {
         return results;
     }
 
-    /**
-     * Create a new IllegalArgumentException in a common format for incorrect conversions.
-     * @param key name of the key
-     * @param valueType the type of value being coerced to
-     * @param cause optional cause of the coercion failure
-     * @return IllegalArgumentException that can be thrown.
-     */
     private static IllegalArgumentException wrongValueFormatException(
             String key,
             String valueType,
             Object value,
             Throwable cause) {
         if(value == null) {
-
             return new IllegalArgumentException(
                     "JSONObject[" + quote(key) + "] is not a " + valueType + " (null)."
                     , cause);
         }
-        // don't try to toString collections or known object types that could be large.
         if(value instanceof Map || value instanceof Iterable || value instanceof JSONObject) {
             return new IllegalArgumentException(
                     "JSONObject[" + quote(key) + "] is not a " + valueType + " (" + value.getClass() + ")."
@@ -2997,262 +1601,5 @@ public class JSONObject {
         return new IllegalArgumentException(
                 "JSONObject[" + quote(key) + "] is not a " + valueType + " (" + value.getClass() + " : " + value + ")."
                 , cause);
-    }
-
-    /**
-     * Create a new IllegalStateException in a common format for recursive object definition.
-     * @param key name of the key
-     * @return IllegalStateException that can be thrown.
-     */
-    private static IllegalStateException recursivelyDefinedObjectException(String key) {
-        return new IllegalStateException(
-            "JavaBean object contains recursively defined member variable of key " + quote(key)
-        );
-    }
-
-    /**
-     * Helper method to extract the raw Class from Type.
-     */
-    private Class<?> getRawType(Type type) {
-        if (type instanceof Class<?> c) {
-            return c;
-        } else if (type instanceof ParameterizedType pt) {
-            return (Class<?>) pt.getRawType();
-        } else if (type instanceof GenericArrayType) {
-            return Object[].class; // Simplified handling for arrays
-        }
-        return Object.class; // Fallback
-    }
-
-    /**
-     * Extracts the element Type for a Collection Type.
-     */
-    private Type getElementType(Type type) {
-        if (type instanceof ParameterizedType pt) {
-            Type[] args = pt.getActualTypeArguments();
-            return args.length > 0 ? args[0] : Object.class;
-        }
-        return Object.class;
-    }
-
-    /**
-     * Extracts the key and value Types for a Map Type.
-     */
-    private Type[] getMapTypes(Type type) {
-        if (type instanceof ParameterizedType pt) {
-            Type[] args = pt.getActualTypeArguments();
-            if (args.length == 2) {
-                return args;
-            }
-        }
-        return new Type[]{Object.class, Object.class}; // Default: String keys, Object values
-    }
-
-    /**
-     * Deserializes a JSON string into an instance of the specified class.
-     *
-     * <p>This method attempts to map JSON key-value pairs to the corresponding fields
-     * of the given class. It supports basic data types including int, double, float,
-     * long, and boolean (as well as their boxed counterparts). The class must have a
-     * no-argument constructor, and the field names in the class must match the keys
-     * in the JSON string.
-     *
-     * @param jsonString json in string format
-     * @param clazz the class of the object to be returned
-     * @return an instance of Object T with fields populated from the JSON string
-     */
-    public static <T> T fromJson(String jsonString, Class<T> clazz) {
-        var jsonObject = new JSONObject(jsonString);
-        return jsonObject.fromJson(clazz);
-    }
-
-    /**
-     * Deserializes a JSON string into an instance of the specified class.
-     *
-     * <p>This method attempts to map JSON key-value pairs to the corresponding fields
-     * of the given class. It supports basic data types including {@code int}, {@code double},
-     * {@code float}, {@code long}, and {@code boolean}, as well as their boxed counterparts.
-     * The target class must have a no-argument constructor, and its field names must match
-     * the keys in the JSON string.
-     *
-     * <p><strong>Note:</strong> Only classes that are explicitly supported and registered within
-     * the {@code JSONObject} context can be deserialized. If the provided class is not among those,
-     * this method will not be able to deserialize it. This ensures that only a limited and
-     * controlled set of types can be instantiated from JSON for safety and predictability.
-     *
-     * @param clazz the class of the object to be returned
-     * @param <T> the type of the object
-     * @return an instance of type {@code T} with fields populated from the JSON string
-     * @throws IllegalArgumentException if the class is not supported for deserialization
-     */
-    @SuppressWarnings("unchecked")
-    public <T> T fromJson(Class<T> clazz) {
-        try {
-            T obj = clazz.getDeclaredConstructor().newInstance();
-            for (Field field : clazz.getDeclaredFields()) {
-                field.setAccessible(true);
-                String fieldName = field.getName();
-                if (has(fieldName)) {
-                    Object value = get(fieldName);
-                    Type fieldType = field.getGenericType();
-                    Object convertedValue = convertValue(value, fieldType);
-                    field.set(obj, convertedValue);
-                }
-            }
-            return obj;
-        } catch (NoSuchMethodException e) {
-            throw new IllegalStateException("No no-arg constructor for class: " + clazz.getName(), e);
-        } catch (Exception e) {
-            throw new IllegalStateException("Failed to instantiate or set field for class: " + clazz.getName(), e);
-        }
-    }
-
-    /**
-     * Recursively converts a value to the target Type, handling nested generics for Collections and Maps.
-     */
-    private Object convertValue(Object value, Type targetType) {
-        if (value == null) {
-            return null;
-        }
-
-        Class<?> rawType = getRawType(targetType);
-
-        // Direct assignment
-        if (rawType.isAssignableFrom(value.getClass())) {
-            return value;
-        }
-
-        if (rawType == int.class || rawType == Integer.class) {
-            return ((Number) value).intValue();
-        } else if (rawType == double.class || rawType == Double.class) {
-            return ((Number) value).doubleValue();
-        } else if (rawType == float.class || rawType == Float.class) {
-            return ((Number) value).floatValue();
-        } else if (rawType == long.class || rawType == Long.class) {
-            return ((Number) value).longValue();
-        } else if (rawType == boolean.class || rawType == Boolean.class) {
-            return value;
-        } else if (rawType == String.class) {
-            return value;
-        } else if (rawType == BigDecimal.class) {
-            return new BigDecimal((String) value);
-        } else if (rawType == BigInteger.class) {
-            return new BigInteger((String) value);
-        }
-
-        // Enum conversion
-        if (rawType.isEnum() && value instanceof String) {
-            return stringToEnum(rawType, (String) value);
-        }
-
-        // Collection handling (e.g., List<List<Map<String, Integer>>>)
-        if (Collection.class.isAssignableFrom(rawType)) {
-            if (value instanceof JSONArray) {
-                Type elementType = getElementType(targetType);
-                return fromJsonArray((JSONArray) value, rawType, elementType);
-            }
-        }
-        // Map handling (e.g., Map<Integer, List<String>>)
-        else if (Map.class.isAssignableFrom(rawType) && value instanceof JSONObject) {
-            Type[] mapTypes = getMapTypes(targetType);
-            Type keyType = mapTypes[0];
-            Type valueType = mapTypes[1];
-            return convertToMap((JSONObject) value, keyType, valueType, rawType);
-        }
-        // POJO handling (including custom classes like Tuple<Integer, String, Integer>)
-        else if (!rawType.isPrimitive() && !rawType.isEnum() && value instanceof JSONObject) {
-            // Recurse with the raw class for POJO deserialization
-            return ((JSONObject) value).fromJson(rawType);
-        }
-
-        // Fallback
-        return value.toString();
-    }
-
-    /**
-     * Converts a JSONObject to a Map with the specified generic key and value Types.
-     * Supports nested types via recursive convertValue.
-     */
-    private Map<?, ?> convertToMap(JSONObject jsonMap, Type keyType, Type valueType, Class<?> mapType) {
-        try {
-            @SuppressWarnings("unchecked")
-            Map<Object, Object> createdMap = new HashMap();
-
-            for (Object keyObj : jsonMap.keySet()) {
-                String keyStr = (String) keyObj;
-                Object mapValue = jsonMap.get(keyStr);
-                // Convert key (e.g., String to Integer for Map<Integer, ...>)
-                Object convertedKey = convertValue(keyStr, keyType);
-                // Convert value recursively (handles nesting)
-                Object convertedValue = convertValue(mapValue, valueType);
-                createdMap.put(convertedKey, convertedValue);
-            }
-            return createdMap;
-        } catch (Exception e) {
-            throw new IllegalStateException("Failed to convert JSONObject to Map: " + mapType.getName(), e);
-        }
-    }
-
-    /**
-     * Converts a String to an Enum value.
-     */
-    private <E> E stringToEnum(Class<?> enumClass, String value) {
-        try {
-            @SuppressWarnings("unchecked")
-            Class<E> enumType = (Class<E>) enumClass;
-            Method valueOfMethod = enumType.getMethod("valueOf", String.class);
-            return (E) valueOfMethod.invoke(null, value);
-        } catch (Exception e) {
-            throw new IllegalStateException("Failed to convert string to enum: " + value + " for " + enumClass.getName(), e);
-        }
-    }
-
-    /**
-     * Deserializes a JSONArray into a Collection, supporting nested generics.
-     * Uses recursive convertValue for elements.
-     */
-    @SuppressWarnings("unchecked")
-    private <T> Collection<T> fromJsonArray(JSONArray jsonArray, Class<?> collectionType, Type elementType) {
-        try {
-            Collection<T> collection = getCollection(collectionType);
-
-            for (int i = 0; i < jsonArray.length(); i++) {
-                Object jsonElement = jsonArray.get(i);
-                // Recursively convert each element using the full element Type (handles nesting)
-                Object convertedValue = convertValue(jsonElement, elementType);
-                collection.add((T) convertedValue);
-            }
-            return collection;
-        } catch (Exception e) {
-            throw new IllegalStateException("Failed to convert JSONArray to Collection: " + collectionType.getName(), e);
-        }
-    }
-
-    /**
-    * Creates and returns a new instance of a supported {@link Collection} implementation
-    * based on the specified collection type.
-    * <p>
-    * This method currently supports the following collection types:
-    * <ul>
-    *   <li>{@code List.class}</li>
-    *   <li>{@code ArrayList.class}</li>
-    *   <li>{@code Set.class}</li>
-    *   <li>{@code HashSet.class}</li>
-    * </ul>
-    * If the provided type does not match any of the supported types, a {@link IllegalArgumentException}
-    * is thrown.
-    *
-    * @param collectionType the {@link Class} object representing the desired collection type
-    * @return a new empty instance of the specified collection type
-    * @throws IllegalArgumentException if the specified type is not a supported collection type
-    */
-    private Collection getCollection(Class<?> collectionType) {
-        if (collectionType == List.class || collectionType == ArrayList.class) {
-            return new ArrayList();
-        } else if (collectionType == Set.class || collectionType == HashSet.class) {
-            return new HashSet();
-        } else {
-            throw new IllegalArgumentException("Unsupported Collection type: " + collectionType.getName());
-        }
     }
 }

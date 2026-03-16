@@ -41,16 +41,7 @@ public class JSONParserConfigurationTest {
                 .withStrictMode(true)
                 .withMaxNestingDepth(12);
 
-        assertTrue(jsonParserConfiguration.isStrictMode());
-    }
-
-    @Test
-    public void maxNestingDepthIsCloned(){
-        JSONParserConfiguration jsonParserConfiguration = new JSONParserConfiguration()
-                .withKeepStrings(true)
-                .withStrictMode(true);
-
-        assertTrue(jsonParserConfiguration.isKeepStrings());
+        assertTrue(jsonParserConfiguration.strictMode());
     }
     
     @Test
@@ -58,7 +49,7 @@ public class JSONParserConfigurationTest {
         JSONParserConfiguration jsonParserConfiguration = new JSONParserConfiguration()
                 .withUseNativeNulls(true)
                 .withStrictMode(true);
-        assertTrue(jsonParserConfiguration.isUseNativeNulls());
+        assertTrue(jsonParserConfiguration.useNativeNulls());
     }
 
     @Test
@@ -67,8 +58,8 @@ public class JSONParserConfigurationTest {
                 .withOverwriteDuplicateKey(true)
                 .withMaxNestingDepth(42);
 
-        assertEquals(42, jsonParserConfiguration.getMaxNestingDepth());
-        assertTrue(jsonParserConfiguration.isOverwriteDuplicateKey());
+        assertEquals(42, jsonParserConfiguration.maxNestingDepth());
+        assertTrue(jsonParserConfiguration.overwriteDuplicateKey());
     }
 
     @Test
@@ -77,8 +68,8 @@ public class JSONParserConfigurationTest {
                 .withMaxNestingDepth(42)
                 .withOverwriteDuplicateKey(true);
 
-        assertTrue(jsonParserConfiguration.isOverwriteDuplicateKey());
-        assertEquals(42, jsonParserConfiguration.getMaxNestingDepth());
+        assertTrue(jsonParserConfiguration.overwriteDuplicateKey());
+        assertEquals(42, jsonParserConfiguration.maxNestingDepth());
     }
 
     @Test

@@ -100,7 +100,7 @@ public class JSONTokenerTest {
 
         // Test should fail if default strictMode is true, pass if false
         JSONParserConfiguration jsonParserConfiguration = new JSONParserConfiguration();
-        if (jsonParserConfiguration.isStrictMode()) {
+        if (jsonParserConfiguration.strictMode()) {
             try {
                 checkValid("1 2", String.class);
                 assertEquals("Expected to throw exception due to invalid string", true, false);
@@ -342,7 +342,7 @@ public class JSONTokenerTest {
 
         // Test should fail if default strictMode is true, pass if false
         JSONParserConfiguration jsonParserConfiguration = new JSONParserConfiguration();
-        if (jsonParserConfiguration.isStrictMode()) {
+        if (jsonParserConfiguration.strictMode()) {
             try {
                 Object value = tokener.nextValue();
                 assertEquals(new JSONObject(input).toString(), value.toString());
@@ -361,7 +361,7 @@ public class JSONTokenerTest {
 
         // Test should fail if default strictMode is true, pass if false
         JSONParserConfiguration jsonParserConfiguration = new JSONParserConfiguration();
-        if (jsonParserConfiguration.isStrictMode()) {
+        if (jsonParserConfiguration.strictMode()) {
             try {
                 Object value = tokener.nextValue();
                 assertEquals(new JSONArray(input).toString(), value.toString());

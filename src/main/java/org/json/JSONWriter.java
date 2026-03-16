@@ -2,6 +2,7 @@ package org.json;
 
 import java.io.IOException;
 import java.io.UncheckedIOException;
+import java.lang.reflect.Array;
 import java.util.Collection;
 import java.util.Map;
 
@@ -88,7 +89,6 @@ public class JSONWriter {
      * Append a value.
      * @param string A string value.
      * @return this
-     * @throws JSONException If the value is out of sequence.
      */
     private JSONWriter append(String string) {
         if (string == null) {
@@ -117,9 +117,6 @@ public class JSONWriter {
      * <code>endArray</code> will be appended to this array. The
      * <code>endArray</code> method must be called to mark the array's end.
      * @return this
-     * @throws JSONException If the nesting is too deep, or if the object is
-     * started in the wrong place (for example as a key or after the end of the
-     * outermost array or object).
      */
     public JSONWriter array() {
         if (this.mode == 'i' || this.mode == 'o' || this.mode == 'a') {
@@ -136,7 +133,6 @@ public class JSONWriter {
      * @param m Mode
      * @param c Closing character
      * @return this
-     * @throws JSONException If unbalanced.
      */
     private JSONWriter end(char m, char c) {
         if (this.mode != m) {
@@ -158,7 +154,6 @@ public class JSONWriter {
      * End an array. This method most be called to balance calls to
      * <code>array</code>.
      * @return this
-     * @throws JSONException If incorrectly nested.
      */
     public JSONWriter endArray() {
         return this.end('a', ']');
@@ -168,7 +163,6 @@ public class JSONWriter {
      * End an object. This method most be called to balance calls to
      * <code>object</code>.
      * @return this
-     * @throws JSONException If incorrectly nested.
      */
     public JSONWriter endObject() {
         return this.end('k', '}');
@@ -179,8 +173,6 @@ public class JSONWriter {
      * object, every value must be preceded by a key.
      * @param string A key string.
      * @return this
-     * @throws JSONException If the key is out of place. For example, keys
-     *  do not belong in arrays or if the key is null.
      */
     public JSONWriter key(String string) {
         if (string == null) {
@@ -189,7 +181,6 @@ public class JSONWriter {
         if (this.mode == 'k') {
             try {
                 var topObject = this.stack[this.top - 1];
-                // don't use the built in putOnce method to maintain Android support
 				if(topObject.has(string)) {
 					throw new IllegalStateException("Duplicate key \"" + string + "\"");
 				}
@@ -215,9 +206,6 @@ public class JSONWriter {
      * <code>endObject</code> will be appended to this object. The
      * <code>endObject</code> method must be called to mark the object's end.
      * @return this
-     * @throws JSONException If the nesting is too deep, or if the object is
-     * started in the wrong place (for example as a key or after the end of the
-     * outermost array or object).
      */
     public JSONWriter object() {
         if (this.mode == 'i') {
@@ -237,7 +225,6 @@ public class JSONWriter {
     /**
      * Pop an array or object scope.
      * @param c The scope to close.
-     * @throws JSONException If nesting is wrong.
      */
     private void pop(char c) {
         if (this.top <= 0) {
@@ -258,7 +245,6 @@ public class JSONWriter {
     /**
      * Push an array or object scope.
      * @param jo The scope to open.
-     * @throws JSONException If nesting is too deep.
      */
     private void push(JSONObject jo) {
         if (this.top >= maxdepth) {
@@ -270,16 +256,7 @@ public class JSONWriter {
     }
 
     /**
-     * Make a JSON text of an Object value. If the object has an
-     * value.toJSONString() method, then that method will be used to produce the
-     * JSON text. The method is required to produce a strictly conforming text.
-     * If the object does not contain a toJSONString method (which is the most
-     * common case), then a text will be produced by other means. If the value
-     * is an array or Collection, then a JSONArray will be made from it and its
-     * toJSONString method will be called. If the value is a MAP, then a
-     * JSONObject will be made from it and its toJSONString method will be
-     * called. Otherwise, the value's toString method will be called, and the
-     * result will be quoted.
+     * Make a JSON text of an Object value.
      *
      * <p>
      * Warning: This method assumes that the data structure is acyclical.
@@ -290,24 +267,10 @@ public class JSONWriter {
      *         object, beginning with <code>{</code>&nbsp;<small>(left
      *         brace)</small> and ending with <code>}</code>&nbsp;<small>(right
      *         brace)</small>.
-     * @throws JSONException
-     *             If the value is or contains an invalid number.
      */
     public static String valueToString(Object value) {
         if (value == null || value.equals(null)) {
             return "null";
-        }
-        if (value instanceof JSONString js) {
-            String object;
-            try {
-                object = js.toJSONString();
-            } catch (Exception e) {
-                throw new IllegalStateException(e);
-            }
-            if (object != null) {
-                return object;
-            }
-            throw new IllegalStateException("Bad value from toJSONString: " + object);
         }
         if (value instanceof Number number) {
             // not all Numbers may match actual JSON Numbers. i.e. Fractions or Complex
@@ -331,7 +294,12 @@ public class JSONWriter {
             return new JSONArray(coll).toString();
         }
         if (value.getClass().isArray()) {
-            return new JSONArray(value).toString();
+            int len = Array.getLength(value);
+            var ja = new JSONArray(len);
+            for (int i = 0; i < len; i++) {
+                ja.put(JSONObject.wrap(Array.get(value, i)));
+            }
+            return ja.toString();
         }
         if(value instanceof Enum<?> e){
             return JSONObject.quote(e.name());
@@ -344,7 +312,6 @@ public class JSONWriter {
      * <code>false</code>.
      * @param b A boolean.
      * @return this
-     * @throws JSONException if a called function has an error
      */
     public JSONWriter value(boolean b) {
         return this.append(b ? "true" : "false");
@@ -354,7 +321,6 @@ public class JSONWriter {
      * Append a double value.
      * @param d A double.
      * @return this
-     * @throws JSONException If the number is not finite.
      */
     public JSONWriter value(double d) {
         return this.value(Double.valueOf(d));
@@ -364,7 +330,6 @@ public class JSONWriter {
      * Append a long value.
      * @param l A long.
      * @return this
-     * @throws JSONException if a called function has an error
      */
     public JSONWriter value(long l) {
         return this.append(Long.toString(l));
@@ -374,9 +339,8 @@ public class JSONWriter {
     /**
      * Append an object value.
      * @param object The object to append. It can be null, or a Boolean, Number,
-     *   String, JSONObject, or JSONArray, or an object that implements JSONString.
+     *   String, JSONObject, or JSONArray.
      * @return this
-     * @throws JSONException If the value is out of sequence.
      */
     public JSONWriter value(Object object) {
         return this.append(valueToString(object));

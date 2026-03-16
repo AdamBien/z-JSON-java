@@ -6,9 +6,6 @@ Public Domain.
 
 import java.io.IOException;
 import java.io.UncheckedIOException;
-import java.lang.reflect.Array;
-import java.math.BigDecimal;
-import java.math.BigInteger;
 import java.util.ArrayList;
 import java.util.Collection;
 import java.util.Iterator;
@@ -102,7 +99,7 @@ public class JSONArray implements Iterable<Object> {
         if (nextChar == 0) {
             // array is unclosed. No ']' found, instead EOF
             throw x.syntaxError("Expected a ',' or ']'");
-        } else if (nextChar==',' && jsonParserConfiguration.isStrictMode()) {
+        } else if (nextChar==',' && jsonParserConfiguration.strictMode()) {
         	 throw x.syntaxError("Array content starts with a ','");
         }
         if (nextChar != ']') {
@@ -118,39 +115,29 @@ public class JSONArray implements Iterable<Object> {
                 if (checkForSyntaxError(x, jsonParserConfiguration, isInitial)) return;
             }
         } else {
-            if (isInitial && jsonParserConfiguration.isStrictMode() && x.nextClean() != 0) {
+            if (isInitial && jsonParserConfiguration.strictMode() && x.nextClean() != 0) {
                 throw x.syntaxError("Strict mode error: Unparsed characters found at end of input text");
             }
         }
     }
 
-    /** Convenience function. Checks for JSON syntax error.
-     * @param x                       A JSONTokener instance from which the JSONArray is constructed.
-     * @param jsonParserConfiguration A JSONParserConfiguration instance that controls the behavior of the parser.
-     * @param isInitial               Boolean indicating position of char
-     * @return
-     */
     private static boolean checkForSyntaxError(JSONTokener x, JSONParserConfiguration jsonParserConfiguration, boolean isInitial) {
         return switch (x.nextClean()) {
             case 0 ->
-                // array is unclosed. No ']' found, instead EOF
                 throw x.syntaxError("Expected a ',' or ']'");
             case ',' -> {
                 char nextChar = x.nextClean();
                 if (nextChar == 0) {
-                    // array is unclosed. No ']' found, instead EOF
                     throw x.syntaxError("Expected a ',' or ']'");
                 }
                 if (nextChar == ']') {
-                    // trailing commas are not allowed in strict mode
-                    if (jsonParserConfiguration.isStrictMode()) {
+                    if (jsonParserConfiguration.strictMode()) {
                         throw x.syntaxError("Strict mode error: Expected another array element");
                     }
                     yield true;
                 }
                 if (nextChar == ',') {
-                    // consecutive commas are not allowed in strict mode
-                    if (jsonParserConfiguration.isStrictMode()) {
+                    if (jsonParserConfiguration.strictMode()) {
                         throw x.syntaxError("Strict mode error: Expected a valid array element");
                     }
                     yield true;
@@ -159,7 +146,7 @@ public class JSONArray implements Iterable<Object> {
                 yield false;
             }
             case ']' -> {
-                if (isInitial && jsonParserConfiguration.isStrictMode() &&
+                if (isInitial && jsonParserConfiguration.strictMode() &&
                         x.nextClean() != 0) {
                     throw x.syntaxError("Strict mode error: Unparsed characters found at end of input text");
                 }
@@ -206,18 +193,6 @@ public class JSONArray implements Iterable<Object> {
     }
 
     /**
-     * Construct a JSONArray from a Collection.
-     *
-     * @param collection
-     *            A Collection.
-     * @param jsonParserConfiguration
-     *            Configuration object for the JSON parser
-     */
-    public JSONArray(Collection<?> collection, JSONParserConfiguration jsonParserConfiguration) {
-        this(collection, 0, jsonParserConfiguration);
-    }
-
-    /**
      * Construct a JSONArray from a collection with recursion depth.
      *
      * @param collection
@@ -228,66 +203,18 @@ public class JSONArray implements Iterable<Object> {
      *             Configuration object for the JSON parser
      */
     JSONArray(Collection<?> collection, int recursionDepth, JSONParserConfiguration jsonParserConfiguration) {
-        if (recursionDepth > jsonParserConfiguration.getMaxNestingDepth()) {
-          throw new IllegalStateException("JSONArray has reached recursion depth limit of " + jsonParserConfiguration.getMaxNestingDepth());
+        if (recursionDepth > jsonParserConfiguration.maxNestingDepth()) {
+          throw new IllegalStateException("JSONArray has reached recursion depth limit of " + jsonParserConfiguration.maxNestingDepth());
         }
         if (collection == null) {
             this.myArrayList = new ArrayList<>();
         } else {
             this.myArrayList = new ArrayList<>(collection.size());
-            this.addAll(collection, true, recursionDepth, jsonParserConfiguration);
+            this.myArrayList.ensureCapacity(this.myArrayList.size() + collection.size());
+            for (Object o: collection){
+                this.put(JSONObject.wrap(o, recursionDepth + 1, jsonParserConfiguration));
+            }
         }
-    }
-
-    /**
-     * Construct a JSONArray from an Iterable. This is a shallow copy.
-     *
-     * @param iter
-     *            A Iterable collection.
-     */
-    public JSONArray(Iterable<?> iter) {
-        this();
-        if (iter == null) {
-            return;
-        }
-        this.addAll(iter, true);
-    }
-
-    /**
-     * Construct a JSONArray from another JSONArray. This is a shallow copy.
-     *
-     * @param array
-     *            A array.
-     */
-    public JSONArray(JSONArray array) {
-        if (array == null) {
-            this.myArrayList = new ArrayList<>();
-        } else {
-            // shallow copy directly the internal array lists as any wrapping
-            // should have been done already in the original JSONArray
-            this.myArrayList = new ArrayList<>(array.myArrayList);
-        }
-    }
-
-    /**
-     * Construct a JSONArray from an array.
-     *
-     * @param array
-     *            Array. If the parameter passed is null, or not an array, an
-     *            exception will be thrown.
-     *
-     * @throws IllegalArgumentException
-     *            If not an array or if an array value is non-finite number.
-     * @throws NullPointerException
-     *            Thrown if the array parameter is null.
-     */
-    public JSONArray(Object array) {
-        this();
-        if (!array.getClass().isArray()) {
-            throw new IllegalArgumentException(
-                    "JSONArray initial value should be a string or collection or array.");
-        }
-        this.addAll(array, true, 0);
     }
 
     /**
@@ -371,114 +298,6 @@ public class JSONArray implements Iterable<Object> {
         } catch (Exception e) {
             throw wrongValueFormatException(index, "double", object, e);
         }
-    }
-
-    /**
-     * Get the float value associated with a key.
-     *
-     * @param index
-     *            The index must be between 0 and length() - 1.
-     * @return The numeric value.
-     * @throws IllegalArgumentException
-     *             if the key is not found or if the value is not a Number
-     *             object and cannot be converted to a number.
-     */
-    public float getFloat(int index) {
-        final Object object = this.get(index);
-        if(object instanceof Number n) {
-            return n.floatValue();
-        }
-        try {
-            return Float.parseFloat(object.toString());
-        } catch (Exception e) {
-            throw wrongValueFormatException(index, "float", object, e);
-        }
-    }
-
-    /**
-     * Get the Number value associated with a key.
-     *
-     * @param index
-     *            The index must be between 0 and length() - 1.
-     * @return The numeric value.
-     * @throws IllegalArgumentException
-     *             if the key is not found or if the value is not a Number
-     *             object and cannot be converted to a number.
-     */
-    public Number getNumber(int index) {
-        Object object = this.get(index);
-        try {
-            if (object instanceof Number n) {
-                return n;
-            }
-            return JSONObject.stringToNumber(object.toString());
-        } catch (Exception e) {
-            throw wrongValueFormatException(index, "number", object, e);
-        }
-    }
-
-    /**
-     * Get the enum value associated with an index.
-     * 
-     * @param <E>
-     *            Enum Type
-     * @param clazz
-     *            The type of enum to retrieve.
-     * @param index
-     *            The index must be between 0 and length() - 1.
-     * @return The enum value at the index location
-     * @throws IllegalArgumentException
-     *            if the key is not found or if the value cannot be converted
-     *            to an enum.
-     */
-    public <E extends Enum<E>> E getEnum(Class<E> clazz, int index) {
-        E val = optEnum(clazz, index);
-        if(val==null) {
-            throw wrongValueFormatException(index, "enum of type "
-                    + JSONObject.quote(clazz.getSimpleName()), opt(index), null);
-        }
-        return val;
-    }
-
-    /**
-     * Get the BigDecimal value associated with an index. If the value is float
-     * or double, the {@link BigDecimal#BigDecimal(double)} constructor
-     * will be used. See notes on the constructor for conversion issues that
-     * may arise.
-     *
-     * @param index
-     *            The index must be between 0 and length() - 1.
-     * @return The value.
-     * @throws IllegalArgumentException
-     *             If the key is not found or if the value cannot be converted
-     *             to a BigDecimal.
-     */
-    public BigDecimal getBigDecimal (int index) {
-        Object object = this.get(index);
-        BigDecimal val = JSONObject.objectToBigDecimal(object, null);
-        if(val == null) {
-            throw wrongValueFormatException(index, "BigDecimal", object, null);
-        }
-        return val;
-    }
-
-    /**
-     * Get the BigInteger value associated with an index.
-     *
-     * @param index
-     *            The index must be between 0 and length() - 1.
-     * @return The value.
-     * @throws IllegalArgumentException
-     *             If the key is not found or if the value cannot be converted
-     *             to a BigInteger.
-     */
-    public BigInteger getBigInteger (int index) {
-        Object object = this.get(index);
-        BigInteger val = JSONObject.objectToBigInteger(object, null);
-        if(val == null) {
-            throw wrongValueFormatException(index, "BigInteger", object, null);
-        }
-        return val;
     }
 
     /**
@@ -604,7 +423,7 @@ public class JSONArray implements Iterable<Object> {
         if (len == 0) {
             return "";
         }
-        
+
         var sb = new StringBuilder(
                    JSONObject.valueToString(this.myArrayList.get(0)));
 
@@ -677,38 +496,6 @@ public class JSONArray implements Iterable<Object> {
     }
 
     /**
-     * Get the optional Boolean object associated with an index. It returns false
-     * if there is no value at that index, or if the value is not Boolean.TRUE
-     * or the String "true".
-     *
-     * @param index
-     *            The index must be between 0 and length() - 1.
-     * @return The truth.
-     */
-    public Boolean optBooleanObject(int index) {
-        return this.optBooleanObject(index, false);
-    }
-
-    /**
-     * Get the optional Boolean object associated with an index. It returns the
-     * defaultValue if there is no value at that index or if it is not a Boolean
-     * or the String "true" or "false" (case insensitive).
-     *
-     * @param index
-     *            The index must be between 0 and length() - 1.
-     * @param defaultValue
-     *            A boolean default.
-     * @return The truth.
-     */
-    public Boolean optBooleanObject(int index, Boolean defaultValue) {
-        try {
-            return this.getBoolean(index);
-        } catch (Exception e) {
-            return defaultValue;
-        }
-    }
-
-    /**
      * Get the optional double value associated with an index. NaN is returned
      * if there is no value for the index, or if the value is not a number and
      * cannot be converted to a number.
@@ -733,107 +520,18 @@ public class JSONArray implements Iterable<Object> {
      * @return The value.
      */
     public double optDouble(int index, double defaultValue) {
-        final Number val = this.optNumber(index, null);
-        if (val == null) {
+        Object val = this.opt(index);
+        if (JSONObject.NULL.equals(val)) {
             return defaultValue;
         }
-        return val.doubleValue();
-    }
-
-    /**
-     * Get the optional Double object associated with an index. NaN is returned
-     * if there is no value for the index, or if the value is not a number and
-     * cannot be converted to a number.
-     *
-     * @param index
-     *            The index must be between 0 and length() - 1.
-     * @return The object.
-     */
-    public Double optDoubleObject(int index) {
-        return this.optDoubleObject(index, Double.NaN);
-    }
-
-    /**
-     * Get the optional double value associated with an index. The defaultValue
-     * is returned if there is no value for the index, or if the value is not a
-     * number and cannot be converted to a number.
-     *
-     * @param index
-     *            subscript
-     * @param defaultValue
-     *            The default object.
-     * @return The object.
-     */
-    public Double optDoubleObject(int index, Double defaultValue) {
-        final Number val = this.optNumber(index, null);
-        if (val == null) {
+        if (val instanceof Number n) {
+            return n.doubleValue();
+        }
+        try {
+            return JSONObject.stringToNumber(val.toString()).doubleValue();
+        } catch (Exception e) {
             return defaultValue;
         }
-        return val.doubleValue();
-    }
-
-    /**
-     * Get the optional float value associated with an index. NaN is returned
-     * if there is no value for the index, or if the value is not a number and
-     * cannot be converted to a number.
-     *
-     * @param index
-     *            The index must be between 0 and length() - 1.
-     * @return The value.
-     */
-    public float optFloat(int index) {
-        return this.optFloat(index, Float.NaN);
-    }
-
-    /**
-     * Get the optional float value associated with an index. The defaultValue
-     * is returned if there is no value for the index, or if the value is not a
-     * number and cannot be converted to a number.
-     *
-     * @param index
-     *            subscript
-     * @param defaultValue
-     *            The default value.
-     * @return The value.
-     */
-    public float optFloat(int index, float defaultValue) {
-        final Number val = this.optNumber(index, null);
-        if (val == null) {
-            return defaultValue;
-        }
-        return val.floatValue();
-    }
-
-    /**
-     * Get the optional Float object associated with an index. NaN is returned
-     * if there is no value for the index, or if the value is not a number and
-     * cannot be converted to a number.
-     *
-     * @param index
-     *            The index must be between 0 and length() - 1.
-     * @return The object.
-     */
-    public Float optFloatObject(int index) {
-        return this.optFloatObject(index, Float.NaN);
-    }
-
-    /**
-     * Get the optional Float object associated with an index. The defaultValue
-     * is returned if there is no value for the index, or if the value is not a
-     * number and cannot be converted to a number.
-     *
-     * @param index
-     *            subscript
-     * @param defaultValue
-     *            The default object.
-     * @return The object.
-     */
-    public Float optFloatObject(int index, Float defaultValue) {
-        final Number val = this.optNumber(index, null);
-        if (val == null) {
-            return defaultValue;
-        }
-        return val.floatValue();
     }
 
     /**
@@ -861,127 +559,18 @@ public class JSONArray implements Iterable<Object> {
      * @return The value.
      */
     public int optInt(int index, int defaultValue) {
-        final Number val = this.optNumber(index, null);
-        if (val == null) {
+        Object val = this.opt(index);
+        if (JSONObject.NULL.equals(val)) {
             return defaultValue;
         }
-        return val.intValue();
-    }
-
-    /**
-     * Get the optional Integer object associated with an index. Zero is returned if
-     * there is no value for the index, or if the value is not a number and
-     * cannot be converted to a number.
-     *
-     * @param index
-     *            The index must be between 0 and length() - 1.
-     * @return The object.
-     */
-    public Integer optIntegerObject(int index) {
-        return this.optIntegerObject(index, 0);
-    }
-
-    /**
-     * Get the optional Integer object associated with an index. The defaultValue is
-     * returned if there is no value for the index, or if the value is not a
-     * number and cannot be converted to a number.
-     *
-     * @param index
-     *            The index must be between 0 and length() - 1.
-     * @param defaultValue
-     *            The default object.
-     * @return The object.
-     */
-    public Integer optIntegerObject(int index, Integer defaultValue) {
-        final Number val = this.optNumber(index, null);
-        if (val == null) {
-            return defaultValue;
+        if (val instanceof Number n) {
+            return n.intValue();
         }
-        return val.intValue();
-    }
-
-    /**
-     * Get the enum value associated with a key.
-     * 
-     * @param <E>
-     *            Enum Type
-     * @param clazz
-     *            The type of enum to retrieve.
-     * @param index
-     *            The index must be between 0 and length() - 1.
-     * @return The enum value at the index location or null if not found
-     */
-    public <E extends Enum<E>> E optEnum(Class<E> clazz, int index) {
-        return this.optEnum(clazz, index, null);
-    }
-
-    /**
-     * Get the enum value associated with a key.
-     * 
-     * @param <E>
-     *            Enum Type
-     * @param clazz
-     *            The type of enum to retrieve.
-     * @param index
-     *            The index must be between 0 and length() - 1.
-     * @param defaultValue
-     *            The default in case the value is not found
-     * @return The enum value at the index location or defaultValue if
-     *            the value is not found or cannot be assigned to clazz
-     */
-    public <E extends Enum<E>> E optEnum(Class<E> clazz, int index, E defaultValue) {
         try {
-            Object val = this.opt(index);
-            if (JSONObject.NULL.equals(val)) {
-                return defaultValue;
-            }
-            if (clazz.isAssignableFrom(val.getClass())) {
-                // we just checked it!
-                @SuppressWarnings("unchecked")
-                E myE = (E) val;
-                return myE;
-            }
-            return Enum.valueOf(clazz, val.toString());
-        } catch (IllegalArgumentException e) {
-            return defaultValue;
-        } catch (NullPointerException e) {
+            return JSONObject.stringToNumber(val.toString()).intValue();
+        } catch (Exception e) {
             return defaultValue;
         }
-    }
-
-    /**
-     * Get the optional BigInteger value associated with an index. The 
-     * defaultValue is returned if there is no value for the index, or if the 
-     * value is not a number and cannot be converted to a number.
-     *
-     * @param index
-     *            The index must be between 0 and length() - 1.
-     * @param defaultValue
-     *            The default value.
-     * @return The value.
-     */
-    public BigInteger optBigInteger(int index, BigInteger defaultValue) {
-        Object val = this.opt(index);
-        return JSONObject.objectToBigInteger(val, defaultValue);
-    }
-
-    /**
-     * Get the optional BigDecimal value associated with an index. The 
-     * defaultValue is returned if there is no value for the index, or if the 
-     * value is not a number and cannot be converted to a number. If the value
-     * is float or double, the {@link BigDecimal#BigDecimal(double)}
-     * constructor will be used. See notes on the constructor for conversion
-     * issues that may arise.
-     *
-     * @param index
-     *            The index must be between 0 and length() - 1.
-     * @param defaultValue
-     *            The default value.
-     * @return The value.
-     */
-    public BigDecimal optBigDecimal(int index, BigDecimal defaultValue) {
-        Object val = this.opt(index);
-        return JSONObject.objectToBigDecimal(val, defaultValue);
     }
 
     /**
@@ -1063,88 +652,18 @@ public class JSONArray implements Iterable<Object> {
      * @return The value.
      */
     public long optLong(int index, long defaultValue) {
-        final Number val = this.optNumber(index, null);
-        if (val == null) {
-            return defaultValue;
-        }
-        return val.longValue();
-    }
-
-    /**
-     * Get the optional Long object associated with an index. Zero is returned if
-     * there is no value for the index, or if the value is not a number and
-     * cannot be converted to a number.
-     *
-     * @param index
-     *            The index must be between 0 and length() - 1.
-     * @return The object.
-     */
-    public Long optLongObject(int index) {
-        return this.optLongObject(index, 0L);
-    }
-
-    /**
-     * Get the optional Long object associated with an index. The defaultValue is
-     * returned if there is no value for the index, or if the value is not a
-     * number and cannot be converted to a number.
-     *
-     * @param index
-     *            The index must be between 0 and length() - 1.
-     * @param defaultValue
-     *            The default object.
-     * @return The object.
-     */
-    public Long optLongObject(int index, Long defaultValue) {
-        final Number val = this.optNumber(index, null);
-        if (val == null) {
-            return defaultValue;
-        }
-        return val.longValue();
-    }
-
-    /**
-     * Get an optional {@link Number} value associated with a key, or <code>null</code>
-     * if there is no such key or if the value is not a number. If the value is a string,
-     * an attempt will be made to evaluate it as a number ({@link BigDecimal}). This method
-     * would be used in cases where type coercion of the number value is unwanted.
-     *
-     * @param index
-     *            The index must be between 0 and length() - 1.
-     * @return An object which is the value.
-     */
-    public Number optNumber(int index) {
-        return this.optNumber(index, null);
-    }
-
-    /**
-     * Get an optional {@link Number} value associated with a key, or the default if there
-     * is no such key or if the value is not a number. If the value is a string,
-     * an attempt will be made to evaluate it as a number ({@link BigDecimal}). This method
-     * would be used in cases where type coercion of the number value is unwanted.
-     *
-     * @param index
-     *            The index must be between 0 and length() - 1.
-     * @param defaultValue
-     *            The default.
-     * @return An object which is the value.
-     */
-    public Number optNumber(int index, Number defaultValue) {
         Object val = this.opt(index);
         if (JSONObject.NULL.equals(val)) {
             return defaultValue;
         }
-        if (val instanceof Number n){
-            return n;
+        if (val instanceof Number n) {
+            return n.longValue();
         }
-        
-        if (val instanceof String s) {
-            try {
-                return JSONObject.stringToNumber(s);
-            } catch (Exception e) {
-                return defaultValue;
-            }
+        try {
+            return JSONObject.stringToNumber(val.toString()).longValue();
+        } catch (Exception e) {
+            return defaultValue;
         }
-        return defaultValue;
     }
 
     /**
@@ -1213,7 +732,7 @@ public class JSONArray implements Iterable<Object> {
     public JSONArray put(double value) {
         return this.put(Double.valueOf(value));
     }
-    
+
     /**
      * Append a float value. This increases the array's length by one.
      *
@@ -1405,26 +924,6 @@ public class JSONArray implements Iterable<Object> {
     }
 
     /**
-     * Put a value in the JSONArray, where the value will be a JSONObject that
-     * is produced from a Map.
-     *
-     * @param index
-     *          The subscript
-     * @param value
-     *          The Map value.
-     * @param jsonParserConfiguration
-     *          Configuration object for the JSON parser
-     * @return reference to self
-     * @throws IllegalArgumentException
-     *          If the index is negative or if the value is an invalid
-     *          number.
-     */
-    public JSONArray put(int index, Map<?, ?> value, JSONParserConfiguration jsonParserConfiguration) {
-        this.put(index, new JSONObject(value, jsonParserConfiguration));
-        return this;
-    }
-
-    /**
      * Put or replace an object value in the JSONArray. If the index is greater
      * than the length of the JSONArray, then null elements will be added as
      * necessary to pad it out.
@@ -1464,62 +963,6 @@ public class JSONArray implements Iterable<Object> {
     }
 
     /**
-     * Put a collection's elements in to the JSONArray.
-     *
-     * @param collection
-     *            A Collection.
-     * @return this. 
-     */
-    public JSONArray putAll(Collection<?> collection) {
-        this.addAll(collection, false);
-        return this;
-    }
-    
-    /**
-     * Put an Iterable's elements in to the JSONArray.
-     *
-     * @param iter
-     *            An Iterable.
-     * @return this. 
-     */
-    public JSONArray putAll(Iterable<?> iter) {
-        this.addAll(iter, false);
-        return this;
-    }
-
-    /**
-     * Put a JSONArray's elements in to the JSONArray.
-     *
-     * @param array
-     *            A JSONArray.
-     * @return this. 
-     */
-    public JSONArray putAll(JSONArray array) {
-        // directly copy the elements from the source array to this one
-        // as all wrapping should have been done already in the source.
-        this.myArrayList.addAll(array.myArrayList);
-        return this;
-    }
-
-    /**
-     * Put an array's elements in to the JSONArray.
-     *
-     * @param array
-     *            Array. If the parameter passed is null, or not an array or Iterable, an
-     *            exception will be thrown.
-     * @return this. 
-     *
-     * @throws IllegalArgumentException
-     *            If not an array, JSONArray, Iterable or if an value is non-finite number.
-     * @throws NullPointerException
-     *            Thrown if the array parameter is null.
-     */
-    public JSONArray putAll(Object array) {
-        this.addAll(array, false);
-        return this;
-    }
-    
-    /**
      * Remove an index and close the hole.
      *
      * @param index
@@ -1531,91 +974,6 @@ public class JSONArray implements Iterable<Object> {
         return index >= 0 && index < this.length()
             ? this.myArrayList.remove(index)
             : null;
-    }
-
-    /**
-     * Determine if two JSONArrays are similar.
-     * They must contain similar sequences.
-     *
-     * @param other The other JSONArray
-     * @return true if they are equal
-     */
-    public boolean similar(Object other) {
-        if (!(other instanceof JSONArray ja)) {
-            return false;
-        }
-        int len = this.length();
-        if (len != ja.length()) {
-            return false;
-        }
-        for (int i = 0; i < len; i += 1) {
-            Object valueThis = this.myArrayList.get(i);
-            Object valueOther = ja.myArrayList.get(i);
-            if(valueThis == valueOther) {
-            	continue;
-            }
-            if(valueThis == null) {
-            	return false;
-            }
-            if (!isSimilar(valueThis, valueOther)) {
-                return false;
-            }
-        }
-        return true;
-    }
-
-    /**
-     * Convenience function; checks for object similarity
-     * @param valueThis
-     *      Initial object to compare
-     * @param valueOther
-     *      Comparison object
-     * @return  boolean
-     */
-    private boolean isSimilar(Object valueThis, Object valueOther) {
-        if (valueThis instanceof JSONObject jo) {
-            if (!jo.similar(valueOther)) {
-                return false;
-            }
-        } else if (valueThis instanceof JSONArray ja) {
-            if (!ja.similar(valueOther)) {
-                return false;
-            }
-        } else if (valueThis instanceof Number nThis && valueOther instanceof Number nOther) {
-            if (!JSONObject.isNumberSimilar(nThis, nOther)) {
-                return false;
-            }
-        } else if (valueThis instanceof JSONString jsThis && valueOther instanceof JSONString jsOther) {
-            if (!jsThis.toJSONString().equals(jsOther.toJSONString())) {
-                return false;
-            }
-        } else if (!valueThis.equals(valueOther)) {
-            return false;
-        }
-        return true;
-    }
-
-    /**
-     * Produce a JSONObject by combining a JSONArray of names with the values of
-     * this JSONArray.
-     *
-     * @param names
-     *            A JSONArray containing a list of key strings. These will be
-     *            paired with the values.
-     * @return A JSONObject, or null if there are no names or if this JSONArray
-     *         has no values.
-     * @throws IllegalArgumentException
-     *             If any of the names are null.
-     */
-    public JSONObject toJSONObject(JSONArray names) {
-        if (names == null || names.isEmpty() || this.isEmpty()) {
-            return null;
-        }
-        var jo = new JSONObject(names.length());
-        for (int i = 0; i < names.length(); i += 1) {
-            jo.put(names.getString(i), this.opt(i));
-        }
-        return jo;
     }
 
     /**
@@ -1641,11 +999,11 @@ public class JSONArray implements Iterable<Object> {
 
     /**
      * Make a pretty-printed JSON text of this JSONArray.
-     * 
+     *
      * <p>If <pre> {@code indentFactor > 0}</pre> and the {@link JSONArray} has only
      * one element, then the array will be output on a single line:
      * <pre>{@code [1]}</pre>
-     * 
+     *
      * <p>If an array has 2 or more elements, then it will be output across
      * multiple lines: <pre>{@code
      * [
@@ -1657,7 +1015,7 @@ public class JSONArray implements Iterable<Object> {
      * <p><b>
      * Warning: This method assumes that the data structure is acyclical.
      * </b>
-     * 
+     *
      * @param indentFactor
      *            The number of spaces to add to each level of indentation.
      * @return a printable, displayable, transmittable representation of the
@@ -1666,8 +1024,6 @@ public class JSONArray implements Iterable<Object> {
      *         &nbsp;<small>(right bracket)</small>.
      */
     public String toString(int indentFactor) {
-        // each value requires a comma, so multiply the count by 2
-        // We don't want to oversize the initial capacity
         int initialSize = myArrayList.size() * 2;
         var sb = new StringBuilder(Math.max(initialSize, 16));
         return this.write(sb, indentFactor, 0).toString();
@@ -1688,19 +1044,7 @@ public class JSONArray implements Iterable<Object> {
 
     /**
      * Write the contents of the JSONArray as JSON text to an Appendable.
-     * 
-     * <p>If <pre>{@code indentFactor > 0}</pre> and the {@link JSONArray} has only
-     * one element, then the array will be output on a single line:
-     * <pre>{@code [1]}</pre>
-     * 
-     * <p>If an array has 2 or more elements, then it will be output across
-     * multiple lines: <pre>{@code
-     * [
-     * 1,
-     * "value 2",
-     * 3
-     * ]
-     * }</pre>
+     *
      * <p><b>
      * Warning: This method assumes that the data structure is acyclical.
      * </b>
@@ -1748,17 +1092,6 @@ public class JSONArray implements Iterable<Object> {
         }
     }
 
-    /**
-     * Convenience function. Attempts to write
-     * @param writer
-     *            Writes the serialized JSON
-     * @param indentFactor
-     *            The number of spaces to add to each level of indentation.
-     * @param indent
-     *            The indentation of the top level.
-     * @param i
-     *            Index in array to be added
-     */
     private void writeArrayAttempt(Appendable writer, int indentFactor, int indent, int i) {
         try {
             JSONObject.writeValue(writer, this.myArrayList.get(i),
@@ -1802,138 +1135,6 @@ public class JSONArray implements Iterable<Object> {
         return this.myArrayList.isEmpty();
     }
 
-    /**
-     * Add a collection's elements to the JSONArray.
-     *
-     * @param collection
-     *            A Collection.
-     * @param wrap
-     *            {@code true} to call {@link JSONObject#wrap(Object)} for each item,
-     *            {@code false} to add the items directly
-     * @param recursionDepth
-     *            Variable for tracking the count of nested object creations.
-     */
-    private void addAll(Collection<?> collection, boolean wrap, int recursionDepth, JSONParserConfiguration jsonParserConfiguration) {
-        this.myArrayList.ensureCapacity(this.myArrayList.size() + collection.size());
-        if (wrap) {
-            for (Object o: collection){
-                this.put(JSONObject.wrap(o, recursionDepth + 1, jsonParserConfiguration));
-            }
-        } else {
-            for (Object o: collection){
-                this.put(o);
-            }
-        }
-    }
-
-    /**
-     * Add an Iterable's elements to the JSONArray.
-     *
-     * @param iter
-     *            An Iterable.
-     * @param wrap
-     *            {@code true} to call {@link JSONObject#wrap(Object)} for each item,
-     *            {@code false} to add the items directly
-     */
-    private void addAll(Iterable<?> iter, boolean wrap) {
-        if (wrap) {
-            for (Object o: iter){
-                this.put(JSONObject.wrap(o));
-            }
-        } else {
-            for (Object o: iter){
-                this.put(o);
-            }
-        }
-    }
-
-    /**
-     * Add an array's elements to the JSONArray.
-     *
-     * @param array
-     *          Array. If the parameter passed is null, or not an array,
-     *          JSONArray, Collection, or Iterable, an exception will be
-     *          thrown.
-     * @param wrap
-     *          {@code true} to call {@link JSONObject#wrap(Object)} for each item,
-     *          {@code false} to add the items directly
-     * @throws IllegalArgumentException
-     *          If not an array or if an array value is non-finite number.
-     */
-    private void addAll(Object array, boolean wrap) {
-      this.addAll(array, wrap, 0);
-    }
-
-    /**
-     * Add an array's elements to the JSONArray.
-     *
-     * @param array
-     *            Array. If the parameter passed is null, or not an array,
-     *            JSONArray, Collection, or Iterable, an exception will be
-     *            thrown.
-     * @param wrap
-     *          {@code true} to call {@link JSONObject#wrap(Object)} for each item,
-     *          {@code false} to add the items directly
-     * @param recursionDepth
-     *          Variable for tracking the count of nested object creations.
-     */
-    private void addAll(Object array, boolean wrap, int recursionDepth) {
-        addAll(array, wrap, recursionDepth, new JSONParserConfiguration());
-    }
-    /**
-     * Add an array's elements to the JSONArray.
-     *`
-     * @param array
-     *            Array. If the parameter passed is null, or not an array,
-     *            JSONArray, Collection, or Iterable, an exception will be
-     *            thrown.
-     * @param wrap
-     *            {@code true} to call {@link JSONObject#wrap(Object)} for each item,
-     *            {@code false} to add the items directly
-     * @param recursionDepth
-     *            Variable for tracking the count of nested object creations.
-     * @param jsonParserConfiguration
-     *            Variable to pass parser custom configuration for json parsing.
-     * @throws IllegalArgumentException
-     *            If not an array or if an array value is non-finite number.
-     * @throws NullPointerException
-     *            Thrown if the array parameter is null.
-     */
-    private void addAll(Object array, boolean wrap, int recursionDepth, JSONParserConfiguration jsonParserConfiguration) {
-        if (array.getClass().isArray()) {
-            int length = Array.getLength(array);
-            this.myArrayList.ensureCapacity(this.myArrayList.size() + length);
-            if (wrap) {
-                for (int i = 0; i < length; i += 1) {
-                    this.put(JSONObject.wrap(Array.get(array, i), recursionDepth + 1, jsonParserConfiguration));
-                }
-            } else {
-                for (int i = 0; i < length; i += 1) {
-                    this.put(Array.get(array, i));
-                }
-            }
-        } else if (array instanceof JSONArray ja) {
-            // use the built in array list `addAll` as all object
-            // wrapping should have been completed in the original
-            // JSONArray
-            this.myArrayList.addAll(ja.myArrayList);
-        } else if (array instanceof Collection<?> coll) {
-            this.addAll(coll, wrap, recursionDepth, jsonParserConfiguration);
-        } else if (array instanceof Iterable<?> iter) {
-            this.addAll(iter, wrap);
-        } else {
-            throw new IllegalArgumentException(
-                    "JSONArray initial value should be a string or collection or array.");
-        }
-    }
-    
-    /**
-     * Create a new IllegalArgumentException in a common format for incorrect conversions.
-     * @param idx index of the item
-     * @param valueType the type of value being coerced to
-     * @param cause optional cause of the coercion failure
-     * @return IllegalArgumentException that can be thrown.
-     */
     private static IllegalArgumentException wrongValueFormatException(
             int idx,
             String valueType,
@@ -1944,7 +1145,6 @@ public class JSONArray implements Iterable<Object> {
                     "JSONArray[" + idx + "] is not a " + valueType + " (null)."
                     , cause);
         }
-        // don't try to toString collections or known object types that could be large.
         if(value instanceof Map || value instanceof Iterable || value instanceof JSONObject) {
             return new IllegalArgumentException(
                     "JSONArray[" + idx + "] is not a " + valueType + " (" + value.getClass() + ")."

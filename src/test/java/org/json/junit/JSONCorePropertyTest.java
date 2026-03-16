@@ -76,17 +76,17 @@ public class JSONCorePropertyTest {
             JSONObject original = generateRandomJsonObject(rng, 2);
             String serialized = original.toString();
             JSONObject parsed = new JSONObject(serialized);
-            assertTrue(
+            assertEquals(
                 "JSONObject round-trip failed for: " + serialized,
-                original.similar(parsed)
+                original.toString(), parsed.toString()
             );
         } else {
             JSONArray original = generateRandomJsonArray(rng, 2);
             String serialized = original.toString();
             JSONArray parsed = new JSONArray(serialized);
-            assertTrue(
+            assertEquals(
                 "JSONArray round-trip failed for: " + serialized,
-                original.similar(parsed)
+                original.toString(), parsed.toString()
             );
         }
     }
@@ -174,15 +174,15 @@ public class JSONCorePropertyTest {
      * comparison via the similar() method.
      */
     static void assertJsonValuesEquivalent(Object expected, Object actual) {
-        if (expected instanceof JSONObject) {
-            assertTrue(
-                "JSONObject values not similar",
-                ((JSONObject) expected).similar(actual)
+        if (expected instanceof JSONObject && actual instanceof JSONObject) {
+            assertEquals(
+                "JSONObject values not equal",
+                expected.toString(), actual.toString()
             );
-        } else if (expected instanceof JSONArray) {
-            assertTrue(
-                "JSONArray values not similar",
-                ((JSONArray) expected).similar(actual)
+        } else if (expected instanceof JSONArray && actual instanceof JSONArray) {
+            assertEquals(
+                "JSONArray values not equal",
+                expected.toString(), actual.toString()
             );
         } else {
             assertEquals(expected, actual);

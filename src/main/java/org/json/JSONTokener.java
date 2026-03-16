@@ -33,7 +33,7 @@ public class JSONTokener {
     private long characterPreviousLine;
 
     // access to this object is required for strict mode checking
-    private JSONParserConfiguration jsonParserConfiguration;
+    private final JSONParserConfiguration jsonParserConfiguration;
 
     /**
      * Construct a JSONTokener from a Reader. The caller must close the Reader.
@@ -93,7 +93,7 @@ public class JSONTokener {
     }
 
     /**
-     * Construct a JSONTokener from an InputStream. The caller must close the input stream.
+     * Construct a JSONTokener from a string with configuration.
      * @param source The source.
      * @param jsonParserConfiguration A JSONParserConfiguration instance that controls the behavior of the parser.
      */
@@ -107,17 +107,6 @@ public class JSONTokener {
      */
     public JSONParserConfiguration getJsonParserConfiguration() {
         return jsonParserConfiguration;
-    }
-
-    /**
-     * Setter
-     * @param jsonParserConfiguration new value for jsonParserConfiguration
-     *
-     * @deprecated method should not be used
-     */
-    @Deprecated
-    public void setJsonParserConfiguration(JSONParserConfiguration jsonParserConfiguration) {
-        this.jsonParserConfiguration = jsonParserConfiguration;
     }
 
     /**
@@ -449,7 +438,7 @@ public class JSONTokener {
 
         // Strict mode only allows strings with explicit double quotes
         if (jsonParserConfiguration != null &&
-                jsonParserConfiguration.isStrictMode() &&
+                jsonParserConfiguration.strictMode() &&
                 c == '\'') {
             throw this.syntaxError("Strict mode error: Single quoted strings are not allowed");
         }
@@ -484,19 +473,19 @@ public class JSONTokener {
         if ("".equals(string)) {
             throw this.syntaxError("Missing value");
         }  else if (jsonParserConfiguration != null &&
-                jsonParserConfiguration.isStrictMode() && string.endsWith(".")) {
+                jsonParserConfiguration.strictMode() && string.endsWith(".")) {
             throw this.syntaxError(String.format("Strict mode error: Value '%s' ends with dot", string));
         }
         Object obj = JSONObject.stringToValue(string);
         // if obj is a boolean, look at string
         if (jsonParserConfiguration != null &&
-                jsonParserConfiguration.isStrictMode()) {
+                jsonParserConfiguration.strictMode()) {
             if (obj instanceof Boolean b && !"true".equals(string) && !"false".equals(string)) {
                 // Strict mode only allows lowercase true or false
                 throw this.syntaxError(String.format("Strict mode error: Value '%s' is not lowercase boolean", b));
             }
             else if (obj == JSONObject.NULL && !"null".equals(string)) {
-                // Strint mode only allows lowercase null
+                // Strict mode only allows lowercase null
                 throw this.syntaxError(String.format("Strict mode error: Value '%s' is not lowercase null", obj));
             }
             else if (obj instanceof String s) {
